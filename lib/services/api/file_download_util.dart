@@ -1,10 +1,15 @@
 import 'dart:io';
+import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:vector_academy/utils/constants/constants.dart';
 
 /// Helpers for saving remote files into app storage.
 class FileDownloadUtil {
   FileDownloadUtil._();
+
+  /// Disk writes stay around this size so a slow phone cannot buffer
+  /// the whole video in memory.
+  static const _writeBatchBytes = 512 * 1024;
 
   /// Resolves relative API paths against [defaultApiURL].
   static String resolveDownloadUrl(String url) {
@@ -107,32 +112,59 @@ class FileDownloadUtil {
       totalSize = offset + contentLength;
     }
 
-    final sink = file.openWrite(mode: resume ? FileMode.append : FileMode.write);
+    final stream = response.data?.stream;
+    if (stream == null) {
+      throw DioException(
+        requestOptions: response.requestOptions,
+        message: 'Empty download stream',
+      );
+    }
+
+    final raf = await file.open(
+      mode: resume ? FileMode.append : FileMode.write,
+    );
+    final buffer = BytesBuilder(copy: true);
     var received = 0;
+    var lastReportedPercent = -1;
+
+    void reportPercent() {
+      if (totalSize <= 0) return;
+      final percent = (((offset + received) / totalSize) * 100)
+          .clamp(0.0, 100.0)
+          .toDouble();
+      final integerPercent = percent.floor();
+      if (integerPercent == lastReportedPercent) return;
+      lastReportedPercent = integerPercent;
+      onProgress(progressName, percent);
+    }
+
+    Future<void> writeBatch() async {
+      if (buffer.isEmpty) return;
+      await raf.writeFrom(buffer.takeBytes());
+      await raf.flush();
+    }
+
     try {
-      final stream = response.data?.stream;
-      if (stream == null) {
-        throw DioException(
-          requestOptions: response.requestOptions,
-          message: 'Empty download stream',
-        );
-      }
       await for (final chunk in stream) {
-        sink.add(chunk);
+        buffer.add(chunk);
         received += chunk.length;
-        if (totalSize > 0) {
-          final percent = ((offset + received) / totalSize) * 100;
-          onProgress(progressName, percent.clamp(0.0, 100.0).toDouble());
+        if (buffer.length >= _writeBatchBytes) {
+          await writeBatch();
         }
+        reportPercent();
       }
-      await sink.flush();
-      await sink.close();
+      await writeBatch();
+      if (totalSize > 0 && lastReportedPercent != 100) {
+        lastReportedPercent = 100;
+        onProgress(progressName, 100);
+      }
     } catch (e) {
       try {
-        await sink.flush();
-        await sink.close();
+        await writeBatch();
       } catch (_) {}
       rethrow;
+    } finally {
+      await raf.close();
     }
 
     return savePath;

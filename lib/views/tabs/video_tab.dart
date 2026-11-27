@@ -203,6 +203,8 @@ class VideoTab extends StatelessWidget {
                             imageUrl: video.thumbnail!,
                             width: 100,
                             height: 75,
+                            memCacheWidth: 200,
+                            memCacheHeight: 150,
                             fit: BoxFit.cover,
                             placeholder: (context, url) => Container(
                               decoration: BoxDecoration(
