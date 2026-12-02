@@ -41,10 +41,7 @@ class Home extends StatelessWidget {
           builder: (controller) => PopScope(
             canPop: false,
             child: Scaffold(
-              body: IndexedStack(
-                index: controller.currentIndex,
-                children: pages,
-              ),
+              body: pages[controller.currentIndex],
               bottomNavigationBar: Container(
                 decoration: BoxDecoration(
                   color: Theme.of(context).colorScheme.surface,

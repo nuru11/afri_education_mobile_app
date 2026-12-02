@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:get/get.dart' hide Response, FormData, MultipartFile;
+import "package:vector_academy/utils/trial_access.dart";
 import "package:vector_academy/utils/utils.dart";
 import 'package:vector_academy/services/auth.dart';
 import 'package:vector_academy/views/views.dart';
@@ -38,8 +39,12 @@ class BaseApiClient {
           }
           handler.next(options);
         },
-        onResponse: (response, handler) {
+        onResponse: (response, handler) async {
           AppClock.syncFromHttpDate(response.headers.value('date'));
+          final trialHeader = response.headers.value('x-trial-access');
+          if (trialHeader != null) {
+            await TrialAccessStore.applyServerPayload(trialHeader);
+          }
           handler.next(response);
         },
         onError: (error, handler) async {

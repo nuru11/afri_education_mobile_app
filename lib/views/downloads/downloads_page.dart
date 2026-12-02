@@ -31,6 +31,10 @@ class _DownloadsPageState extends State<DownloadsPage>
   @override
   void initState() {
     super.initState();
+    final downloads = Get.isRegistered<DownloadsController>()
+        ? Get.find<DownloadsController>()
+        : Get.put(DownloadsController(), permanent: true);
+    downloads.ensureCatalog();
     _searchController = TextEditingController();
     _tabController = TabController(length: 3, vsync: this);
     _tabController.addListener(() {

@@ -170,6 +170,7 @@ class PaymentService extends GetxController {
   Future<ReferralValidationResult> validateReferralCode({
     required String code,
     required int packageId,
+    bool isTrial = false,
   }) async {
     try {
       final response = await apiClient.get(
@@ -178,6 +179,7 @@ class PaymentService extends GetxController {
         queryParameters: {
           'code': code.trim().toUpperCase(),
           'package_id': packageId,
+          if (isTrial) 'is_trial': '1',
         },
       );
 
@@ -231,6 +233,7 @@ class PaymentService extends GetxController {
     String? referralCode,
     String? recipientPhone,
     int? recipientDevice,
+    bool isTrial = false,
   }) async {
     final deviceId = device.trim();
     if (deviceId.isEmpty) {
@@ -244,6 +247,7 @@ class PaymentService extends GetxController {
       'method': paymentMethod,
       'device': deviceId,
       'amount': amount,
+      'is_trial': isTrial,
     };
     
     // Add referral_code if provided (convert to uppercase as per API spec)

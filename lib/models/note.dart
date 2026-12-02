@@ -18,6 +18,7 @@ class Note {
 
   @JsonKey(name: 'is_locked')
   bool isLocked;
+  final int? subject;
 
   // Add these new properties for download progress
   @JsonKey(includeFromJson: false, includeToJson: false)
@@ -35,6 +36,7 @@ class Note {
     this.filePath,
     this.isDownloaded = false,
     this.isLocked = true,
+    this.subject,
   });
 
   factory Note.fromJson(Map<String, dynamic> json) => _$NoteFromJson(json);

@@ -26,6 +26,12 @@ Package _$PackageFromJson(Map<String, dynamic> json) => Package(
   grade: (json['grade'] as num?)?.toInt(),
   includesPlanner: json['includes_planner'] as bool? ?? false,
   isLocked: json['is_locked'] as bool,
+  trialEnabled: json['trial_enabled'] as bool? ?? false,
+  trialPrice: (json['trial_price'] as num?)?.toDouble(),
+  trialHours: (json['trial_hours'] as num?)?.toInt() ?? 24,
+  trialAvailable: json['trial_available'] as bool? ?? false,
+  trialExpiresAt: json['trial_expires_at'] as String?,
+  trialSecondsRemaining: (json['trial_seconds_remaining'] as num?)?.toInt(),
 );
 
 Map<String, dynamic> _$PackageToJson(Package instance) => <String, dynamic>{
@@ -40,4 +46,10 @@ Map<String, dynamic> _$PackageToJson(Package instance) => <String, dynamic>{
   'grade': instance.grade,
   'includes_planner': instance.includesPlanner,
   'is_locked': instance.isLocked,
+  'trial_enabled': instance.trialEnabled,
+  'trial_price': instance.trialPrice,
+  'trial_hours': instance.trialHours,
+  'trial_available': instance.trialAvailable,
+  'trial_expires_at': instance.trialExpiresAt,
+  'trial_seconds_remaining': instance.trialSecondsRemaining,
 };

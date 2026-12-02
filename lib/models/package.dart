@@ -19,6 +19,18 @@ class Package {
   final bool includesPlanner;
   @JsonKey(name: 'is_locked')
   final bool isLocked;
+  @JsonKey(name: 'trial_enabled')
+  final bool trialEnabled;
+  @JsonKey(name: 'trial_price')
+  final double? trialPrice;
+  @JsonKey(name: 'trial_hours')
+  final int trialHours;
+  @JsonKey(name: 'trial_available')
+  final bool trialAvailable;
+  @JsonKey(name: 'trial_expires_at')
+  final String? trialExpiresAt;
+  @JsonKey(name: 'trial_seconds_remaining')
+  final int? trialSecondsRemaining;
 
   Package({
     required this.id,
@@ -32,6 +44,12 @@ class Package {
     required this.grade,
     this.includesPlanner = false,
     required this.isLocked,
+    this.trialEnabled = false,
+    this.trialPrice,
+    this.trialHours = 24,
+    this.trialAvailable = false,
+    this.trialExpiresAt,
+    this.trialSecondsRemaining,
   });
 
   factory Package.fromJson(Map<String, dynamic> json) =>

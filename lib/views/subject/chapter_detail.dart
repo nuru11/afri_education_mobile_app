@@ -6,28 +6,56 @@ import 'package:vector_academy/views/tabs/notes_tab.dart';
 import 'package:vector_academy/utils/navigation_utils.dart';
 import 'package:vector_academy/views/tabs/quiz_tab.dart';
 
-class ChapterDetail extends StatelessWidget {
+class ChapterDetail extends StatefulWidget {
   const ChapterDetail({super.key});
+
+  @override
+  State<ChapterDetail> createState() => _ChapterDetailState();
+}
+
+class _ChapterDetailState extends State<ChapterDetail>
+    with SingleTickerProviderStateMixin {
+  late final TabController _tabs;
+
+  @override
+  void initState() {
+    super.initState();
+    _tabs = TabController(length: 3, vsync: this);
+    _tabs.addListener(_onTabChanged);
+  }
+
+  void _onTabChanged() {
+    if (_tabs.indexIsChanging) return;
+    if (!Get.isRegistered<ChapterDetailController>()) return;
+    Get.find<ChapterDetailController>().onChapterTabSelected(_tabs.index);
+  }
+
+  @override
+  void dispose() {
+    _tabs.removeListener(_onTabChanged);
+    _tabs.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     Get.put(ChapterDetailController());
     return GetBuilder<ChapterDetailController>(
-      builder: (controller) => DefaultTabController(
-        length: 3,
-        child: Scaffold(
-          backgroundColor: Theme.of(context).colorScheme.surface,
-          body: NestedScrollView(
-            headerSliverBuilder: (context, innerBoxIsScrolled) {
-              return [
-                _buildModernHeader(context, controller),
-                _buildModernTabBar(context),
-              ];
-            },
-            body: controller.isLoading
-                ? _buildLoadingState(context)
-                : TabBarView(children: [VideoTab(), NotesTab(), QuizTab()]),
-          ),
+      builder: (controller) => Scaffold(
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        body: NestedScrollView(
+          headerSliverBuilder: (context, innerBoxIsScrolled) {
+            return [
+              _buildModernHeader(context, controller),
+              _buildModernTabBar(context),
+            ];
+          },
+          body: controller.isLoading
+              ? _buildLoadingState(context)
+              : TabBarView(
+                  controller: _tabs,
+                  children: [VideoTab(), NotesTab(), QuizTab()],
+                ),
         ),
       ),
     );
@@ -211,6 +239,7 @@ class ChapterDetail extends StatelessWidget {
       pinned: true,
       delegate: _ModernTabBarDelegate(
         TabBar(
+          controller: _tabs,
           tabs: [
             Tab(
               child: Column(

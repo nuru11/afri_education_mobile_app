@@ -15,6 +15,7 @@ Note _$NoteFromJson(Map<String, dynamic> json) => Note(
   filePath: json['file_path'] as String?,
   isDownloaded: json['is_downloaded'] as bool? ?? false,
   isLocked: json['is_locked'] as bool? ?? true,
+  subject: (json['subject'] as num?)?.toInt(),
 );
 
 Map<String, dynamic> _$NoteToJson(Note instance) => <String, dynamic>{
@@ -26,4 +27,5 @@ Map<String, dynamic> _$NoteToJson(Note instance) => <String, dynamic>{
   'file_path': instance.filePath,
   'size': instance.size,
   'is_locked': instance.isLocked,
+  'subject': instance.subject,
 };

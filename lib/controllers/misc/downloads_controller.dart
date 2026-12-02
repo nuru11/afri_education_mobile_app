@@ -6,6 +6,8 @@ import 'package:vector_academy/utils/utils.dart';
 import 'package:vector_academy/utils/storages/storages.dart';
 import 'package:vector_academy/services/services.dart';
 import 'package:vector_academy/utils/device/device.dart';
+import 'package:vector_academy/utils/trial_access.dart';
+import 'package:vector_academy/views/common/trial_playback_limit.dart';
 import 'dart:io';
 import 'package:vector_academy/views/common/video_player_screen.dart';
 import 'package:vector_academy/views/common/pdf_reader_screen.dart';
@@ -58,6 +60,9 @@ class DownloadsController extends GetxController {
     if (hasFullAccessOverride) {
       return false;
     }
+    if (TrialAccessStore.isBlocked('video', video.id)) {
+      return true;
+    }
     if (hasDownloadedVideoFile(video)) {
       return false;
     }
@@ -67,6 +72,9 @@ class DownloadsController extends GetxController {
   bool isNoteLocked(Note note) {
     if (hasFullAccessOverride) {
       return false;
+    }
+    if (TrialAccessStore.isBlocked('note', note.id)) {
+      return true;
     }
     if (hasDownloadedNoteFile(note)) {
       return false;
@@ -78,25 +86,41 @@ class DownloadsController extends GetxController {
     if (hasFullAccessOverride) {
       return false;
     }
+    if (TrialAccessStore.isBlocked('exam', exam.id)) {
+      return true;
+    }
     if (hasDownloadedExamContent(exam)) {
       return false;
     }
     return exam.isLocked;
   }
 
+  bool _catalogRequested = false;
+
   @override
   void onInit() async {
     super.onInit();
+    TrialAccessStore.bindPurge(_purgeTrialStamps);
+    await TrialAccessStore.evaluate();
     _user = await HiveUserStorage().getUser();
-    loadAllVideos();
     HiveUserStorage().listen((event) {
       _user = event;
-      loadAllVideos();
-      loadAllExams();
-      loadAllNotes();
+      if (_catalogRequested) {
+        refreshContent();
+      }
     }, 'user');
-    loadAllExams();
-    loadAllNotes();
+  }
+
+  /// Full video, note, and exam lists. Only the downloads screen needs this.
+  void ensureCatalog() {
+    if (_catalogRequested) return;
+    _catalogRequested = true;
+    _loadCatalog();
+  }
+
+  Future<void> _loadCatalog() async {
+    _user ??= await HiveUserStorage().getUser();
+    await refreshContent();
   }
 
   // Load all videos with download states
@@ -243,6 +267,11 @@ class DownloadsController extends GetxController {
           _mirrorVideoState(video);
           _videoStorage.addDownloadedVideo(video.id, path);
           _videoStorage.removePausedDownload(video.id);
+          TrialAccessStore.stamp(
+            kind: 'video',
+            id: video.id,
+            subjectId: video.subject,
+          );
           onVideoCompleted?.call(video.id, path);
           update();
 
@@ -490,6 +519,11 @@ class DownloadsController extends GetxController {
 
           _mirrorNoteState(note);
           _noteStorage.addDownloadedNote(note.id, path);
+          TrialAccessStore.stamp(
+            kind: 'note',
+            id: note.id,
+            subjectId: note.subject,
+          );
           onNoteCompleted?.call(note.id, path);
           update();
           succeeded = true;
@@ -586,6 +620,12 @@ class DownloadsController extends GetxController {
       update();
 
       await _examStorage.setQuestions(exam.id, questions);
+      await TrialAccessStore.stamp(
+        kind: 'exam',
+        id: exam.id,
+        subjectId: exam.subject?.id,
+        examId: exam.id,
+      );
 
       Get.snackbar(
         'Success',
@@ -609,24 +649,37 @@ class DownloadsController extends GetxController {
 
   // Play/Open video
   Future<void> playVideo(Video video) async {
+    if (!await TrialAccessStore.ensureOpen('video', video.id)) {
+      _showTrialEnded();
+      update();
+      return;
+    }
     await hydrateVideoDownloadState(video);
     if (!hasDownloadedVideoFile(video)) {
       Get.snackbar('Error', 'Video not downloaded');
       return;
     }
 
-    // Navigate to video player
+    final remaining = await TrialAccessStore.playbackLimit('video', video.id);
     Get.to(
-      () => VideoPlayerScreen(
-        videoUrl: video.filePath!,
-        videoTitle: video.title,
-        videoId: video.id,
+      () => TrialPlaybackLimit(
+        remaining: remaining,
+        child: VideoPlayerScreen(
+          videoUrl: video.filePath!,
+          videoTitle: video.title,
+          videoId: video.id,
+        ),
       ),
     );
   }
 
   // Open note inside the app only (private cache, no public download).
   Future<void> openNote(Note note) async {
+    if (!await TrialAccessStore.ensureOpen('note', note.id)) {
+      _showTrialEnded();
+      update();
+      return;
+    }
     if (isNoteLocked(note)) {
       Get.snackbar(
         'Locked Content',
@@ -667,13 +720,17 @@ class DownloadsController extends GetxController {
               ? note.filePath!
               : canonical;
 
+      final remaining = await TrialAccessStore.playbackLimit('note', note.id);
       Get.to(
-        () => PDFReaderScreen(
-          pdfUrl: sourcePath,
-          pdfTitle: note.title,
-          pdfId: note.id,
-          protectContent: true,
-          enableListen: true,
+        () => TrialPlaybackLimit(
+          remaining: remaining,
+          child: PDFReaderScreen(
+            pdfUrl: sourcePath,
+            pdfTitle: note.title,
+            pdfId: note.id,
+            protectContent: true,
+            enableListen: true,
+          ),
         ),
       );
     } catch (e) {
@@ -685,6 +742,11 @@ class DownloadsController extends GetxController {
   // Start exam
   Future<void> startExam(Exam exam) async {
     if (!requireAuth()) return;
+    if (!await TrialAccessStore.ensureOpen('exam', exam.id)) {
+      _showTrialEnded();
+      update();
+      return;
+    }
     if (isExamLocked(exam)) {
       Get.snackbar(
         'Locked Exam',
@@ -711,7 +773,7 @@ class DownloadsController extends GetxController {
                   await Get.find<ExamController>().refreshCompletionBadges();
                 }
                 Get.back();
-                Get.to(() => ExamDetailPage(exam: exam));
+                _openExam(exam);
               },
               child: Text('Retake'),
             ),
@@ -721,7 +783,52 @@ class DownloadsController extends GetxController {
       return;
     }
 
-    Get.to(() => ExamDetailPage(exam: exam));
+    _openExam(exam);
+  }
+
+  Future<void> _openExam(Exam exam) async {
+    final remaining = await TrialAccessStore.playbackLimit('exam', exam.id);
+    Get.to(
+      () => TrialPlaybackLimit(
+        remaining: remaining,
+        child: ExamDetailPage(exam: exam),
+      ),
+    );
+  }
+
+  void _showTrialEnded() {
+    Get.snackbar(
+      'Trial ended',
+      'The 24-hour unlock has ended.',
+      backgroundColor: Colors.orange,
+      colorText: Colors.white,
+    );
+  }
+
+  Future<void> _purgeTrialStamps(List<TrialStamp> stamps) async {
+    for (final stamp in stamps) {
+      if (stamp.kind == 'video') {
+        final downloaded = await _videoStorage.getDownloadedVideos();
+        final match = downloaded.cast<Map>().where(
+          (item) => item['id'] == stamp.id,
+        );
+        for (final item in match) {
+          final path = item['file_path']?.toString();
+          if (path != null && path.isNotEmpty) {
+            final file = File(path);
+            if (file.existsSync()) await file.delete();
+          }
+        }
+        await _videoStorage.removeDownloadedVideo(stamp.id);
+      } else if (stamp.kind == 'note') {
+        await NoteFileCache.instance.deleteCache(stamp.id);
+        await _noteStorage.removeDownloadedNote(stamp.id);
+      } else if (stamp.kind == 'exam') {
+        await _examStorage.deleteExamData(stamp.id);
+        await _examStorage.removeDownloadedExam(stamp.id);
+      }
+    }
+    update();
   }
 
   // Delete video

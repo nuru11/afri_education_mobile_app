@@ -1181,6 +1181,55 @@ class PaymentPage extends StatelessWidget {
                               ),
                           ],
                         ),
+                        if (package.isLocked &&
+                            package.trialAvailable &&
+                            controller.purchaseForSelf) ...[
+                          const SizedBox(height: 12),
+                          SizedBox(
+                            width: double.infinity,
+                            child: OutlinedButton(
+                              onPressed: () => _navigateToPaymentMethod(
+                                package,
+                                controller,
+                                trial: true,
+                              ),
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: const Color(0xFF667eea),
+                                side: const BorderSide(color: Color(0xFF667eea)),
+                                padding: const EdgeInsets.symmetric(vertical: 12),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(16),
+                                ),
+                              ),
+                              child: Text(
+                                'Try with ${formatEtbAmount(package.trialPrice ?? 0)} ETB',
+                                style: const TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            'Unlock for ${package.trialHours} hours with ${formatEtbAmount(package.trialPrice ?? 0)} ETB',
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: Colors.grey.shade600,
+                            ),
+                          ),
+                        ],
+                        if (package.trialExpiresAt != null)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 8),
+                            child: Text(
+                              _trialEndsLabel(package),
+                              style: TextStyle(
+                                color: Colors.orange.shade800,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
                       ],
                     ),
                   ),
@@ -1193,7 +1242,20 @@ class PaymentPage extends StatelessWidget {
     );
   }
 
-  void _navigateToPaymentMethod(Package package, PaymentController controller) {
+  String _trialEndsLabel(Package package) {
+    final seconds = package.trialSecondsRemaining;
+    if (seconds == null) return 'Trial is active';
+    final hours = seconds ~/ 3600;
+    final minutes = (seconds % 3600) ~/ 60;
+    if (hours > 0) return 'Trial ends in $hours h $minutes m';
+    return 'Trial ends in $minutes m';
+  }
+
+  void _navigateToPaymentMethod(
+    Package package,
+    PaymentController controller, {
+    bool trial = false,
+  }) {
     final args = Get.arguments;
     final checkoutArgs = args is Map
         ? Map<String, dynamic>.from(args)
@@ -1201,7 +1263,7 @@ class PaymentPage extends StatelessWidget {
     if (!requireAuthForPurchase(checkoutArgs: checkoutArgs)) {
       return;
     }
-    if (!controller.beginCheckout(package)) {
+    if (!controller.beginCheckout(package, trial: trial)) {
       return;
     }
     Get.to(() => _PaymentMethodPage(package: package, controller: controller));

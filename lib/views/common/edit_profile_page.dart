@@ -10,6 +10,9 @@ class EditProfilePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (!Get.isRegistered<ProfileController>()) {
+      Get.put(ProfileController(), permanent: true);
+    }
     return Scaffold(
       backgroundColor: Colors.grey[50],
       appBar: AppBar(

@@ -12,5 +12,16 @@ import UIKit
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+    let channel = FlutterMethodChannel(
+      name: "vector_academy/trial_clock",
+      binaryMessenger: engineBridge.applicationRegistrar.messenger()
+    )
+    channel.setMethodCallHandler { call, result in
+      if call.method == "uptimeMillis" {
+        result(ProcessInfo.processInfo.systemUptime * 1000)
+      } else {
+        result(FlutterMethodNotImplemented)
+      }
+    }
   }
 }

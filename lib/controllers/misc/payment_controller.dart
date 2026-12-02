@@ -45,6 +45,7 @@ class PaymentController extends GetxController {
   Timer? _recipientDebounceTimer;
 
   int? checkoutPackageId;
+  bool checkoutIsTrial = false;
   double? amountToPay;
   final Map<int, double> referralAmountByPackageId = {};
   ReferralValidationStatus referralValidationStatus =
@@ -389,25 +390,36 @@ class PaymentController extends GetxController {
     update();
   }
 
-  bool beginCheckout(Package package) {
+  bool beginCheckout(Package package, {bool trial = false}) {
+    if (trial && !purchaseForSelf) {
+      Get.snackbar(
+        'Trial',
+        'A trial unlocks this phone only.',
+        backgroundColor: Colors.orange,
+        colorText: Colors.white,
+      );
+      return false;
+    }
     if (!_ensureGiftRecipient()) {
       return false;
     }
     checkoutPackageId = package.id;
+    checkoutIsTrial = trial;
     _referralDebounceTimer?.cancel();
 
-    if (referralValidationStatus == ReferralValidationStatus.valid &&
+    if (!trial &&
+        referralValidationStatus == ReferralValidationStatus.valid &&
         referralAmountByPackageId.containsKey(package.id)) {
       amountToPay = referralAmountByPackageId[package.id];
       update();
       return true;
     }
 
-    amountToPay = package.price;
+    amountToPay = trial ? (package.trialPrice ?? package.price) : package.price;
     final code = referralCode;
     if (code != null && code.length == 5) {
       referralValidationStatus = ReferralValidationStatus.loading;
-      _validateReferralCode(package);
+      _validateReferralCode(package, trial: trial);
     } else {
       update();
     }
@@ -467,6 +479,7 @@ class PaymentController extends GetxController {
     required DeviceInfo device,
     String? recipientPhone,
     int? recipientDevice,
+    bool isTrial = false,
   }) async {
     try {
       await _paymentService.uploadReceipt(
@@ -478,6 +491,7 @@ class PaymentController extends GetxController {
         referralCode: referralCode,
         recipientPhone: recipientPhone,
         recipientDevice: recipientDevice,
+        isTrial: isTrial,
       );
     } catch (e) {
       if (!DeviceService.isOwnedByAnotherUser(e)) rethrow;
@@ -502,6 +516,7 @@ class PaymentController extends GetxController {
         referralCode: referralCode,
         recipientPhone: recipientPhone,
         recipientDevice: recipientDevice,
+        isTrial: isTrial,
       );
     }
   }
@@ -677,7 +692,9 @@ class PaymentController extends GetxController {
 
     final paymentAmount = checkoutPackageId == packageId && amountToPay != null
         ? amountToPay!
-        : (referralAmountByPackageId[packageId] ?? package.price);
+        : (checkoutIsTrial
+              ? (package.trialPrice ?? package.price)
+              : (referralAmountByPackageId[packageId] ?? package.price));
 
     try {
       isCreatingPayment = true;
@@ -701,6 +718,7 @@ class PaymentController extends GetxController {
         recipientPhone: purchaseForSelf ? null : recipientPhone,
         recipientDevice: purchaseForSelf ? null : selectedRecipientDeviceId,
         device: device,
+        isTrial: checkoutIsTrial,
       );
 
       Get.snackbar(
@@ -715,6 +733,7 @@ class PaymentController extends GetxController {
       selectedReceiptImage = null;
       referralCode = null;
       checkoutPackageId = null;
+      checkoutIsTrial = false;
       amountToPay = null;
       _clearReferralPricing();
       referralTextController.clear();
@@ -744,6 +763,7 @@ class PaymentController extends GetxController {
     selectedReceiptImage = null;
     referralCode = null;
     checkoutPackageId = null;
+    checkoutIsTrial = false;
     amountToPay = null;
     _clearReferralPricing();
     _referralDebounceTimer?.cancel();
@@ -782,7 +802,7 @@ class PaymentController extends GetxController {
       final checkoutPackage =
           checkoutId != null ? _packageById(checkoutId) : null;
       if (checkoutPackage != null) {
-        _validateReferralCode(checkoutPackage);
+        _validateReferralCode(checkoutPackage, trial: checkoutIsTrial);
       } else {
         _validateReferralForAllPackages();
       }
@@ -833,7 +853,7 @@ class PaymentController extends GetxController {
     }
   }
 
-  Future<void> _validateReferralCode(Package package) async {
+  Future<void> _validateReferralCode(Package package, {bool trial = false}) async {
     final code = referralCode;
     if (code == null || code.length != 5) {
       return;
@@ -843,21 +863,25 @@ class PaymentController extends GetxController {
       final result = await _paymentService.validateReferralCode(
         code: code,
         packageId: package.id,
+        isTrial: trial,
       );
       amountToPay = result.amountToPay;
-      referralAmountByPackageId[package.id] = result.amountToPay;
+      if (!trial) {
+        referralAmountByPackageId[package.id] = result.amountToPay;
+      }
       referralValidationStatus = result.valid
           ? ReferralValidationStatus.valid
           : ReferralValidationStatus.invalid;
 
       if (!result.valid) {
-        referralAmountByPackageId.remove(package.id);
+        if (!trial) referralAmountByPackageId.remove(package.id);
+        amountToPay = trial ? (package.trialPrice ?? package.price) : package.price;
       }
     } catch (e) {
       logger.e(e);
       referralValidationStatus = ReferralValidationStatus.invalid;
-      amountToPay = package.price;
-      referralAmountByPackageId.remove(package.id);
+      amountToPay = trial ? (package.trialPrice ?? package.price) : package.price;
+      if (!trial) referralAmountByPackageId.remove(package.id);
       Get.snackbar(
         'Referral code',
         e is ApiException ? e.message : 'Could not validate referral code',

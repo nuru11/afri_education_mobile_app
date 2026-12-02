@@ -16,6 +16,12 @@ class ExamPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (!Get.isRegistered<ExamController>()) {
+      Get.put(ExamController(), permanent: true);
+    }
+    if (!Get.isRegistered<DownloadsController>()) {
+      Get.put(DownloadsController(), permanent: true);
+    }
     return GetBuilder<ExamController>(
       builder: (controller) => Scaffold(
         backgroundColor: Colors.white,

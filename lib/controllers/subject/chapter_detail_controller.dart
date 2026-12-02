@@ -7,6 +7,8 @@ import 'package:vector_academy/views/views.dart';
 import 'package:vector_academy/controllers/subject/subject_detail_controller.dart';
 import 'package:vector_academy/services/services.dart';
 import 'package:vector_academy/utils/device/device.dart';
+import 'package:vector_academy/utils/trial_access.dart';
+import 'package:vector_academy/views/common/trial_playback_limit.dart';
 import 'package:vector_academy/controllers/misc/downloads_controller.dart';
 
 class ChapterDetailController extends GetxController {
@@ -20,6 +22,8 @@ class ChapterDetailController extends GetxController {
   bool get isNotesLoading => _isNotesLoading;
   bool _isQuizzesLoading = true;
   bool get isQuizzesLoading => _isQuizzesLoading;
+  bool _notesLoadStarted = false;
+  bool _quizzesLoadStarted = false;
 
   String _chapterTitle = '';
   String get chapterTitle => _chapterTitle;
@@ -40,7 +44,12 @@ class ChapterDetailController extends GetxController {
   List<Exam> _quizzes = [];
   List<Exam> get quizzes => _quizzes;
 
-  final _downloadsController = Get.find<DownloadsController>();
+  DownloadsController get _downloadsController {
+    if (!Get.isRegistered<DownloadsController>()) {
+      Get.put(DownloadsController(), permanent: true);
+    }
+    return Get.find<DownloadsController>();
+  }
 
   int chapterId = 0;
   int subjectId = 0;
@@ -63,6 +72,9 @@ class ChapterDetailController extends GetxController {
     if (_hasFullAccessOverride || _isPreviewChapterAccess) {
       return false;
     }
+    if (TrialAccessStore.isBlocked('video', video.id)) {
+      return true;
+    }
     if (hasDownloadedVideoFile(video)) {
       return false;
     }
@@ -73,6 +85,9 @@ class ChapterDetailController extends GetxController {
     if (_hasFullAccessOverride || _isPreviewChapterAccess) {
       return false;
     }
+    if (TrialAccessStore.isBlocked('exam', quiz.id)) {
+      return true;
+    }
     if (hasDownloadedExamContent(quiz)) {
       return false;
     }
@@ -82,6 +97,9 @@ class ChapterDetailController extends GetxController {
   bool isNoteLocked(Note note) {
     if (_hasFullAccessOverride || _isPreviewChapterAccess) {
       return false;
+    }
+    if (TrialAccessStore.isBlocked('note', note.id)) {
+      return true;
     }
     if (hasDownloadedNoteFile(note)) {
       return false;
@@ -126,19 +144,13 @@ class ChapterDetailController extends GetxController {
 
     _registerDownloadCallbacks();
     await loadChapterDetail();
-    await Future.wait([
-      loadVideos(),
-      loadNotes(),
-      loadQuizzes(),
-    ]);
+    await loadVideos();
     HiveUserStorage().listen((event) {
       _user = event;
       loadChapterDetail().then((_) {
-        Future.wait([
-          loadVideos(),
-          loadNotes(),
-          loadQuizzes(),
-        ]);
+        loadVideos();
+        if (_notesLoadStarted) loadNotes(force: true);
+        if (_quizzesLoadStarted) loadQuizzes(force: true);
       });
     }, 'user');
     super.onInit();
@@ -336,7 +348,17 @@ class ChapterDetailController extends GetxController {
     update();
   }
 
-  Future<void> loadNotes() async {
+  void onChapterTabSelected(int index) {
+    if (index == 1) {
+      loadNotes();
+    } else if (index == 2) {
+      loadQuizzes();
+    }
+  }
+
+  Future<void> loadNotes({bool force = false}) async {
+    if (_notesLoadStarted && !force) return;
+    _notesLoadStarted = true;
     _isNotesLoading = true;
     update();
     try {
@@ -361,7 +383,9 @@ class ChapterDetailController extends GetxController {
     update();
   }
 
-  Future<void> loadQuizzes() async {
+  Future<void> loadQuizzes({bool force = false}) async {
+    if (_quizzesLoadStarted && !force) return;
+    _quizzesLoadStarted = true;
     _isQuizzesLoading = true;
     update();
     try {
@@ -435,7 +459,8 @@ class ChapterDetailController extends GetxController {
       logger.d(video?.toJson());
 
       if (video != null) {
-        if (isVideoLocked(video)) {
+        if (!await TrialAccessStore.ensureOpen('video', video.id) ||
+            isVideoLocked(video)) {
           _showLockedContentMessage();
           return;
         }
@@ -453,11 +478,18 @@ class ChapterDetailController extends GetxController {
 
         logger.d('Playing video from: ${video.filePath}');
 
+        final remaining = await TrialAccessStore.playbackLimit(
+          'video',
+          video.id,
+        );
         Get.to(
-          VideoPlayerScreen(
-            videoId: video.id,
-            videoUrl: video.filePath!,
-            videoTitle: video.title,
+          () => TrialPlaybackLimit(
+            remaining: remaining,
+            child: VideoPlayerScreen(
+              videoId: video.id,
+              videoUrl: video.filePath!,
+              videoTitle: video.title,
+            ),
           ),
         );
       } else {
@@ -569,6 +601,12 @@ class ChapterDetailController extends GetxController {
         update();
 
         await _examStorage.setQuestions(quiz.id, questions);
+        await TrialAccessStore.stamp(
+          kind: 'exam',
+          id: quiz.id,
+          subjectId: quiz.subject?.id ?? subjectId,
+          examId: quiz.id,
+        );
 
         Get.snackbar(
           'Download Complete',

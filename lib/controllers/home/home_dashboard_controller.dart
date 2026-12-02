@@ -320,6 +320,9 @@ class HomeDashboardController extends GetxController {
 
   void openExam(int examId) {
     if (!requireAuth()) return;
+    if (!Get.isRegistered<ExamController>()) {
+      Get.put(ExamController(), permanent: true);
+    }
     final examController = Get.find<ExamController>();
     Exam? selectedExam;
     for (final exam in examController.exams) {

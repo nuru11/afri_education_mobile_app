@@ -76,20 +76,7 @@ class MyApp extends StatelessWidget {
           binding: BindingsBuilder(() {
             Get.put(MainNavigationController(), permanent: true);
             Get.put(HomeDashboardController(), permanent: true);
-            Get.put(ProfileController(), permanent: true);
-            Get.put(ExamController(), permanent: true);
-            Get.put(NewsController(), permanent: true);
-            Get.put(DownloadsController(), permanent: true);
-            Get.put(StudyPlannerService(), permanent: true);
-            Get.put(StudyPlannerController(), permanent: true);
             Get.put(PremiumService(), permanent: true);
-            Get.put(StudyHubController(), permanent: true);
-            Get.put(PomodoroService(), permanent: true);
-            Get.put(PomodoroController(), permanent: true);
-            Get.put(ReadingPlanService(), permanent: true);
-            Get.put(ReadingPlanController(), permanent: true);
-            Get.put(ReadingChallengeService(), permanent: true);
-            Get.put(ChallengeController(), permanent: true);
           }),
         ),
         GetPage(

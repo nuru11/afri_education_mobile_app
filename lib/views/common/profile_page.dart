@@ -11,6 +11,9 @@ class ProfilePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (!Get.isRegistered<ProfileController>()) {
+      Get.put(ProfileController(), permanent: true);
+    }
     return GetBuilder<ProfileController>(
       builder: (controller) => Scaffold(
         backgroundColor: Colors.grey[50],
