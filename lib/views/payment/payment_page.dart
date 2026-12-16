@@ -1627,6 +1627,32 @@ class _ReceiptUploadPageState extends State<_ReceiptUploadPage> {
 
               const SizedBox(height: 24),
 
+              const Text(
+                'Transaction reference (optional)',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Enter the reference from your receipt if you have it. We can confirm that from the bank message. Leave it empty and an admin will review the receipt.',
+                style: TextStyle(color: Colors.grey.shade600),
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: controller.transactionReferenceController,
+                decoration: InputDecoration(
+                  hintText: 'FT1234567890',
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  filled: true,
+                  fillColor: Colors.grey.shade50,
+                ),
+                textCapitalization: TextCapitalization.characters,
+                onChanged: controller.setTransactionReference,
+              ),
+
+              const SizedBox(height: 24),
+
               // Upload Receipt Section
               const Text(
                 'Upload Payment Receipt',

@@ -233,6 +233,7 @@ class PaymentService extends GetxController {
     String? referralCode,
     String? recipientPhone,
     int? recipientDevice,
+    String? transactionReference,
     bool isTrial = false,
   }) async {
     final deviceId = device.trim();
@@ -259,6 +260,9 @@ class PaymentService extends GetxController {
     }
     if (recipientDevice != null) {
       additionalData['recipient_device'] = recipientDevice;
+    }
+    if (transactionReference != null && transactionReference.trim().isNotEmpty) {
+      additionalData['transaction_reference'] = transactionReference.trim();
     }
     
     final response = await apiClient.postMultipart(

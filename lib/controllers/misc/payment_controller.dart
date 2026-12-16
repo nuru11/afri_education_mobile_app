@@ -21,6 +21,8 @@ class PaymentController extends GetxController {
   final ImagePicker _picker = ImagePicker();
   final TextEditingController referralTextController = TextEditingController();
   final TextEditingController recipientPhoneController = TextEditingController();
+  final TextEditingController transactionReferenceController =
+      TextEditingController();
   static final RegExp _recipientPhonePattern = RegExp(r'^(7|9)\d{8}$');
 
   List<PaymentMethod> paymentMethods = <PaymentMethod>[];
@@ -28,6 +30,7 @@ class PaymentController extends GetxController {
   List<Package> packages = <Package>[];
   PaymentMethod? selectedPaymentMethod;
   File? selectedReceiptImage;
+  String transactionReference = '';
   String? referralCode;
   bool purchaseForSelf = true;
   bool lockGiftRecipient = false;
@@ -125,12 +128,25 @@ class PaymentController extends GetxController {
     _recipientDebounceTimer?.cancel();
     referralTextController.dispose();
     recipientPhoneController.dispose();
+    transactionReferenceController.dispose();
     super.onClose();
   }
 
   void changeSelectedPaymentMethod(PaymentMethod method) {
     selectedPaymentMethod = method;
     update();
+  }
+
+  void setTransactionReference(String value) {
+    transactionReference = value;
+    update();
+  }
+
+  String get submittedPaymentMessage {
+    if (transactionReference.trim().isEmpty) {
+      return 'Payment submitted successfully! It will be reviewed by admin!';
+    }
+    return 'Payment submitted. The course opens when the bank message matches.';
   }
 
   Package? _packageById(int packageId) {
@@ -479,6 +495,7 @@ class PaymentController extends GetxController {
     required DeviceInfo device,
     String? recipientPhone,
     int? recipientDevice,
+    String? transactionReference,
     bool isTrial = false,
   }) async {
     try {
@@ -491,6 +508,7 @@ class PaymentController extends GetxController {
         referralCode: referralCode,
         recipientPhone: recipientPhone,
         recipientDevice: recipientDevice,
+        transactionReference: transactionReference,
         isTrial: isTrial,
       );
     } catch (e) {
@@ -516,6 +534,7 @@ class PaymentController extends GetxController {
         referralCode: referralCode,
         recipientPhone: recipientPhone,
         recipientDevice: recipientDevice,
+        transactionReference: transactionReference,
         isTrial: isTrial,
       );
     }
@@ -717,13 +736,14 @@ class PaymentController extends GetxController {
         referralCode: referralCode,
         recipientPhone: purchaseForSelf ? null : recipientPhone,
         recipientDevice: purchaseForSelf ? null : selectedRecipientDeviceId,
+        transactionReference: transactionReference,
         device: device,
         isTrial: checkoutIsTrial,
       );
 
       Get.snackbar(
         'Success',
-        'Payment submitted successfully! It will be reviewed by admin!',
+        submittedPaymentMessage,
         backgroundColor: Colors.green,
         colorText: Colors.white,
         duration: const Duration(seconds: 4),
@@ -737,6 +757,8 @@ class PaymentController extends GetxController {
       amountToPay = null;
       _clearReferralPricing();
       referralTextController.clear();
+      transactionReference = '';
+      transactionReferenceController.clear();
       _resetGiftSelection();
 
       loadUserPayments();
