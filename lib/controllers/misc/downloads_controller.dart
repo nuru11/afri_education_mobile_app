@@ -557,9 +557,9 @@ class DownloadsController extends GetxController {
 
   Future<void> downloadNote(Note note) async {
     if (isNoteLocked(note)) {
-      Get.snackbar(
-        'Locked Content',
-        'Subscribe to this subject to access all sections.',
+      showLockedAccessSnackbar(
+        title: 'Locked Content',
+        message: 'Subscribe to this subject to access all sections.',
         backgroundColor: Colors.orange,
         colorText: Colors.white,
       );
@@ -585,9 +585,9 @@ class DownloadsController extends GetxController {
   // Download exam (download questions)
   Future<void> downloadExam(Exam exam) async {
     if (isExamLocked(exam)) {
-      Get.snackbar(
-        'Access Denied',
-        'This exam is locked and cannot be downloaded',
+      showLockedAccessSnackbar(
+        title: 'Access Denied',
+        message: 'This exam is locked and cannot be downloaded',
         backgroundColor: Colors.orange,
         colorText: Colors.white,
       );
@@ -681,9 +681,9 @@ class DownloadsController extends GetxController {
       return;
     }
     if (isNoteLocked(note)) {
-      Get.snackbar(
-        'Locked Content',
-        'Subscribe to this subject to access all sections.',
+      showLockedAccessSnackbar(
+        title: 'Locked Content',
+        message: 'Subscribe to this subject to access all sections.',
         backgroundColor: Colors.orange,
         colorText: Colors.white,
       );

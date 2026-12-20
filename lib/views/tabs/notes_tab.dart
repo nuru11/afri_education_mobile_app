@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:vector_academy/controllers/subject/chapter_detail_controller.dart';
 import 'package:vector_academy/models/models.dart';
+import 'package:vector_academy/utils/auth_guard.dart';
 
 class NotesTab extends StatelessWidget {
   const NotesTab({super.key});
@@ -153,7 +154,7 @@ class NotesTab extends StatelessWidget {
     final bool isDownloading = note.isDownloading;
     final double downloadProgress = note.downloadProgress;
     final statusLabel = isLocked
-        ? 'locked'
+        ? lockedAccessLabel('locked')
         : isDownloading
         ? 'downloading, ${(downloadProgress * 100).toInt()} percent'
         : isDownloaded
@@ -365,7 +366,7 @@ class NotesTab extends StatelessWidget {
                                     ),
                                   ),
                                   child: Text(
-                                    'Locked',
+                                    lockedAccessLabel('Locked'),
                                     style: theme.textTheme.labelSmall?.copyWith(
                                       color: Colors.orange,
                                       fontWeight: FontWeight.w700,
@@ -497,13 +498,13 @@ class NotesTab extends StatelessWidget {
         ),
         child: ExcludeSemantics(
           child: IconButton(
-            tooltip: 'Note locked',
+            tooltip: lockedAccessLabel('Note locked'),
             onPressed: null,
             icon: Icon(
-              Icons.lock_rounded,
+              lockedAccessIcon(lockedIcon: Icons.lock_rounded),
               color: theme.colorScheme.onSurfaceVariant,
               size: 22,
-              semanticLabel: 'Locked',
+              semanticLabel: lockedAccessLabel('Locked'),
             ),
             padding: EdgeInsets.all(12),
           ),

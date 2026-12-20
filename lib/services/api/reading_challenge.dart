@@ -2,6 +2,7 @@ import 'package:get/get.dart';
 import 'package:vector_academy/models/reading_premium.dart';
 import 'package:vector_academy/services/api/api.dart';
 import 'package:vector_academy/services/api/exceptions.dart';
+import 'package:vector_academy/services/api/feature_flags.dart';
 import 'package:vector_academy/utils/utils.dart';
 
 class ReadingChallengeService extends GetxController {
@@ -12,6 +13,7 @@ class ReadingChallengeService extends GetxController {
       final response = await apiClient.get(
         '/app/reading-challenges/',
         authenticated: true,
+        queryParameters: plannerAccessQueryParameters(),
       );
       if (response.statusCode == 401 ||
           response.statusCode == 403 ||
@@ -38,6 +40,7 @@ class ReadingChallengeService extends GetxController {
     final response = await apiClient.post(
       '/app/reading-challenges/$id/join/',
       authenticated: true,
+      queryParameters: plannerAccessQueryParameters(),
     );
     if (response.statusCode == 200 || response.statusCode == 201) {
       return ReadingChallenge.fromJson(response.data);
@@ -52,6 +55,7 @@ class ReadingChallengeService extends GetxController {
       '/app/reading-challenges/$id/alarm/',
       data: {'enabled': enabled},
       authenticated: true,
+      queryParameters: plannerAccessQueryParameters(),
     );
     if (response.statusCode == 200) {
       return ReadingChallenge.fromJson(response.data);

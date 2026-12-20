@@ -7,6 +7,9 @@ import 'package:vector_academy/utils/utils.dart' hide primaryColor;
 Future<void> showUpgradeToPremiumDialog({
   String feature = 'this feature',
 }) async {
+  if (!requireAuth()) {
+    return;
+  }
   final arguments = {'prioritizePlanner': true};
   final context = Get.context;
   if (context == null) {

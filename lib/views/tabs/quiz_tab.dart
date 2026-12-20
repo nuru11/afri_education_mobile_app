@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:vector_academy/controllers/subject/chapter_detail_controller.dart';
 import 'package:vector_academy/models/models.dart';
+import 'package:vector_academy/utils/auth_guard.dart';
 
 class QuizTab extends StatelessWidget {
   const QuizTab({super.key});
@@ -214,7 +215,7 @@ class QuizTab extends StatelessWidget {
                                   ],
                           ),
                           child: Icon(
-                            isLocked ? Icons.lock : Icons.quiz_outlined,
+                            isLocked ? lockedAccessIcon() : Icons.quiz_outlined,
                             size: 26,
                             color: isLocked
                                 ? theme.colorScheme.onSurface.withValues(
@@ -289,7 +290,7 @@ class QuizTab extends StatelessWidget {
                                     ),
                                   ),
                                   child: Text(
-                                    'LOCKED',
+                                    lockedAccessBadgeLabel(),
                                     style: theme.textTheme.labelSmall?.copyWith(
                                       color: Colors.orange,
                                       fontWeight: FontWeight.bold,
@@ -458,8 +459,8 @@ class QuizTab extends StatelessWidget {
     if (isLocked) {
       return ElevatedButton.icon(
         onPressed: null,
-        icon: Icon(Icons.lock, size: 18),
-        label: Text('Locked'),
+        icon: Icon(lockedAccessIcon(), size: 18),
+        label: Text(lockedAccessLabel('Locked')),
         style: ElevatedButton.styleFrom(
           padding: EdgeInsets.symmetric(vertical: 14),
           shape: RoundedRectangleBorder(

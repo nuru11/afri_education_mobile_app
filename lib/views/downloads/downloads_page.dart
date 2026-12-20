@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'package:vector_academy/components/components.dart';
 import 'package:vector_academy/controllers/controllers.dart';
 import 'package:vector_academy/models/models.dart';
+import 'package:vector_academy/utils/auth_guard.dart';
 import 'package:vector_academy/utils/navigation_utils.dart';
 
 String _normalizedQuery(String query) => query.trim().toLowerCase();
@@ -398,7 +399,9 @@ class _VideosTab extends StatelessWidget {
                               Center(
                                 child: Icon(
                                   isLocked
-                                      ? Icons.lock_rounded
+                                      ? lockedAccessIcon(
+                                          lockedIcon: Icons.lock_rounded,
+                                        )
                                       : Icons.play_arrow_rounded,
                                   color: Colors.white,
                                   size: 24,
@@ -466,18 +469,20 @@ class _VideosTab extends StatelessWidget {
                                         ),
                                         borderRadius: BorderRadius.circular(6),
                                       ),
-                                      child: const Row(
+                                      child: Row(
                                         mainAxisSize: MainAxisSize.min,
                                         children: [
                                           Icon(
-                                            Icons.lock_rounded,
+                                            lockedAccessIcon(
+                                              lockedIcon: Icons.lock_rounded,
+                                            ),
                                             size: 10,
                                             color: Colors.orange,
                                           ),
-                                          SizedBox(width: 2),
+                                          const SizedBox(width: 2),
                                           Text(
-                                            'LOCKED',
-                                            style: TextStyle(
+                                            lockedAccessBadgeLabel(),
+                                            style: const TextStyle(
                                               fontSize: 8,
                                               fontWeight: FontWeight.w600,
                                               color: Colors.orange,
@@ -520,7 +525,7 @@ class _VideosTab extends StatelessWidget {
                                     ),
                                     child: Text(
                                       isLocked
-                                          ? 'LOCKED'
+                                          ? lockedAccessBadgeLabel()
                                           : video.isDownloaded
                                           ? 'DOWNLOADED'
                                           : video.isPaused
@@ -566,7 +571,9 @@ class _VideosTab extends StatelessWidget {
                               IconButton(
                                 onPressed: null,
                                 icon: Icon(
-                                  Icons.lock_rounded,
+                                  lockedAccessIcon(
+                                    lockedIcon: Icons.lock_rounded,
+                                  ),
                                   color: Colors.grey.shade400,
                                 ),
                               ),
@@ -834,7 +841,9 @@ class _ExamsTab extends StatelessWidget {
                               Center(
                                 child: Icon(
                                   isLocked
-                                      ? Icons.lock_rounded
+                                      ? lockedAccessIcon(
+                                          lockedIcon: Icons.lock_rounded,
+                                        )
                                       : Icons.quiz_rounded,
                                   color: Colors.white,
                                   size: 24,
@@ -900,18 +909,20 @@ class _ExamsTab extends StatelessWidget {
                                         ),
                                         borderRadius: BorderRadius.circular(6),
                                       ),
-                                      child: const Row(
+                                      child: Row(
                                         mainAxisSize: MainAxisSize.min,
                                         children: [
                                           Icon(
-                                            Icons.lock_rounded,
+                                            lockedAccessIcon(
+                                              lockedIcon: Icons.lock_rounded,
+                                            ),
                                             size: 10,
                                             color: Colors.orange,
                                           ),
-                                          SizedBox(width: 2),
+                                          const SizedBox(width: 2),
                                           Text(
-                                            'LOCKED',
-                                            style: TextStyle(
+                                            lockedAccessBadgeLabel(),
+                                            style: const TextStyle(
                                               fontSize: 8,
                                               fontWeight: FontWeight.w600,
                                               color: Colors.orange,
@@ -989,7 +1000,9 @@ class _ExamsTab extends StatelessWidget {
                               IconButton(
                                 onPressed: null,
                                 icon: Icon(
-                                  Icons.lock_rounded,
+                                  lockedAccessIcon(
+                                    lockedIcon: Icons.lock_rounded,
+                                  ),
                                   color: Colors.grey.shade400,
                                 ),
                               ),
@@ -1175,7 +1188,7 @@ class _NotesTab extends StatelessWidget {
   ) {
     final isLocked = controller.isNoteLocked(note);
     final statusLabel = isLocked
-        ? 'locked'
+        ? lockedAccessLabel('locked')
         : note.isDownloading
         ? 'downloading, ${(note.downloadProgress * 100).toInt()} percent'
         : note.isDownloaded
@@ -1241,7 +1254,9 @@ class _NotesTab extends StatelessWidget {
                               Center(
                                 child: Icon(
                                   isLocked
-                                      ? Icons.lock_rounded
+                                      ? lockedAccessIcon(
+                                          lockedIcon: Icons.lock_rounded,
+                                        )
                                       : Icons.picture_as_pdf,
                                   color: Colors.white,
                                   size: 24,
@@ -1309,18 +1324,20 @@ class _NotesTab extends StatelessWidget {
                                         ),
                                         borderRadius: BorderRadius.circular(6),
                                       ),
-                                      child: const Row(
+                                      child: Row(
                                         mainAxisSize: MainAxisSize.min,
                                         children: [
                                           Icon(
-                                            Icons.lock_rounded,
+                                            lockedAccessIcon(
+                                              lockedIcon: Icons.lock_rounded,
+                                            ),
                                             size: 10,
                                             color: Colors.orange,
                                           ),
-                                          SizedBox(width: 2),
+                                          const SizedBox(width: 2),
                                           Text(
-                                            'LOCKED',
-                                            style: TextStyle(
+                                            lockedAccessBadgeLabel(),
+                                            style: const TextStyle(
                                               fontSize: 8,
                                               fontWeight: FontWeight.w600,
                                               color: Colors.orange,
@@ -1359,7 +1376,7 @@ class _NotesTab extends StatelessWidget {
                                     ),
                                     child: Text(
                                       isLocked
-                                          ? 'LOCKED'
+                                          ? lockedAccessBadgeLabel()
                                           : note.isDownloaded
                                           ? 'DOWNLOADED'
                                           : note.isDownloading
@@ -1410,11 +1427,13 @@ class _NotesTab extends StatelessWidget {
                             if (isLocked) ...[
                               IconButton(
                                 onPressed: null,
-                                tooltip: 'Note locked',
+                                tooltip: lockedAccessLabel('Note locked'),
                                 icon: Icon(
-                                  Icons.lock_rounded,
+                                  lockedAccessIcon(
+                                    lockedIcon: Icons.lock_rounded,
+                                  ),
                                   color: Colors.grey.shade400,
-                                  semanticLabel: 'Locked',
+                                  semanticLabel: lockedAccessLabel('Locked'),
                                 ),
                               ),
                             ] else if (note.isDownloading) ...[

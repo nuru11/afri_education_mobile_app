@@ -3,15 +3,27 @@ import 'package:vector_academy/services/api/api.dart';
 import 'package:vector_academy/utils/constants/constants.dart';
 import 'package:vector_academy/utils/storages/config.dart';
 
+/// Query params the Study hub APIs need so the backend can honor the
+/// Android/iOS planner-free checkboxes.
+Map<String, dynamic> plannerAccessQueryParameters() {
+  return {
+    'app_package': backendAppPackage,
+    'platform': is_ios ? 'ios' : 'android',
+  };
+}
+
 class FeatureFlagsService {
   final ApiClient _apiClient = ApiClient();
 
   /// Loads the admin parent-mode switch before the first route is chosen.
   /// A failed request keeps the last saved value. With no saved value, parent
   /// mode stays available on Entrance and Ministry.
+  /// Also caches the planner-free switch for this platform.
   Future<void> loadParentMode(String appPackage) async {
     FlavorConfig.remoteParentModeEnabled =
         ConfigPreference.getCachedShowParentMode();
+    FlavorConfig.remotePlannerFree =
+        ConfigPreference.getCachedPlannerFree() ?? false;
     try {
       final response = await _apiClient.get(
         '/app/feature-flags/',
@@ -22,12 +34,17 @@ class FeatureFlagsService {
         },
       );
       final data = response.data;
-      if (response.statusCode == 200 &&
-          data is Map &&
-          data.containsKey('show_parent_mode')) {
-        final show = data['show_parent_mode'] == true;
-        FlavorConfig.remoteParentModeEnabled = show;
-        await ConfigPreference.setCachedShowParentMode(show);
+      if (response.statusCode == 200 && data is Map) {
+        if (data.containsKey('show_parent_mode')) {
+          final show = data['show_parent_mode'] == true;
+          FlavorConfig.remoteParentModeEnabled = show;
+          await ConfigPreference.setCachedShowParentMode(show);
+        }
+        if (data.containsKey('planner_free')) {
+          final plannerFree = data['planner_free'] == true;
+          FlavorConfig.remotePlannerFree = plannerFree;
+          await ConfigPreference.setCachedPlannerFree(plannerFree);
+        }
       }
     } catch (_) {}
   }

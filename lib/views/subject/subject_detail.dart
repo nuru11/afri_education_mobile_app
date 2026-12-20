@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:vector_academy/controllers/subject/subject_detail_controller.dart';
 import 'package:vector_academy/models/models.dart';
+import 'package:vector_academy/utils/auth_guard.dart';
 import 'package:vector_academy/utils/navigation_utils.dart';
 
 class SubjectDetail extends StatelessWidget {
@@ -175,7 +176,9 @@ class SubjectDetail extends StatelessWidget {
                   SizedBox(height: 4),
                   Text(
                     isChapterLocked
-                        ? 'Locked - Subscribe to unlock this chapter'
+                        ? lockedAccessLabel(
+                            'Locked - Subscribe to unlock this chapter',
+                          )
                         : (chapter.description ?? ''),
                     style: TextStyle(
                       fontSize: 14,
@@ -207,7 +210,7 @@ class SubjectDetail extends StatelessWidget {
                   ),
                   child: Icon(
                     isChapterLocked
-                        ? Icons.lock
+                        ? lockedAccessIcon()
                         : Icons.play_circle_fill_rounded,
                     color: isChapterLocked
                         ? Colors.grey.shade600

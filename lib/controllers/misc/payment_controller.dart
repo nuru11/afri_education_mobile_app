@@ -462,12 +462,6 @@ class PaymentController extends GetxController {
       paymentMethods = paymentMethods_;
     } catch (e) {
       logger.e(e);
-      Get.snackbar(
-        'Error',
-        e is ApiException ? e.message : 'Failed to load payment methods',
-        backgroundColor: Colors.red,
-        colorText: Colors.white,
-      );
     } finally {
       _paymentMethodLoads = (_paymentMethodLoads - 1).clamp(0, 1 << 30);
       isLoadingPaymentMethods = _paymentMethodLoads > 0;
@@ -548,12 +542,7 @@ class PaymentController extends GetxController {
       final userPayments_ = await _paymentService.getUserPayments(device.id);
       userPayments = userPayments_;
     } catch (e) {
-      Get.snackbar(
-        'Error',
-        e is ApiException ? e.message : 'Failed to load payment history',
-        backgroundColor: Colors.red,
-        colorText: Colors.white,
-      );
+      logger.e(e);
     } finally {
       isLoadingPayments = false;
       update();
@@ -643,12 +632,7 @@ class PaymentController extends GetxController {
       if (!fullScreen && !buyerGrade && gradeId != null) {
         packages = [];
       }
-      Get.snackbar(
-        'Error',
-        e is ApiException ? e.message : 'Failed to load packages',
-        backgroundColor: Colors.red,
-        colorText: Colors.white,
-      );
+      logger.e(e);
     } finally {
       if (generation != _packageLoadGeneration) return;
       if (fullScreen) {

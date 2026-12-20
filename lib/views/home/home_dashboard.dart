@@ -2207,13 +2207,13 @@ class HomeDashboard extends StatelessWidget {
 
                   SizedBox(height: 20),
 
-                  _buildSectionHeader('Study Materials'),
-                  _buildModernDrawerMenuItem(
-                    icon: Icons.book_rounded,
-                    title: 'Subjects',
-                    subtitle: 'Browse all subjects',
-                    onTap: () => Get.toNamed(VIEWS.subjects.path),
-                  ),
+                  // _buildSectionHeader('Study Materials'),
+                  // _buildModernDrawerMenuItem(
+                  //   icon: Icons.book_rounded,
+                  //   title: 'Subjects',
+                  //   subtitle: 'Browse all subjects',
+                  //   onTap: () => Get.toNamed(VIEWS.subjects.path),
+                  // ),
 
                   SizedBox(height: 20),
 

@@ -19,6 +19,7 @@ class ConfigPreference {
   static const String _appAudienceKey = 'app_audience';
   static const String _parentLinkDeviceIdKey = 'parent_link_device_id';
   static const String _showParentModeKey = 'show_parent_mode';
+  static const String _plannerFreeKey = 'planner_free';
 
   // Initialize Hive
   static Future<void> init() async {
@@ -149,6 +150,17 @@ class ConfigPreference {
 
   static Future<void> setCachedShowParentMode(bool value) async {
     await _getBox().put(_showParentModeKey, value);
+  }
+
+  /// Null until the feature-flags request has succeeded at least once.
+  static bool? getCachedPlannerFree() {
+    final box = _getBox();
+    if (!box.containsKey(_plannerFreeKey)) return null;
+    return box.get(_plannerFreeKey) as bool?;
+  }
+
+  static Future<void> setCachedPlannerFree(bool value) async {
+    await _getBox().put(_plannerFreeKey, value);
   }
 
   static Future<void> setAppAudience(AppAudience audience) async {

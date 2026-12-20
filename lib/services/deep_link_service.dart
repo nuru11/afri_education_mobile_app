@@ -303,7 +303,7 @@ class DeepLinkService {
     final authService = Get.find<AuthService>();
     if (!authService.isAuthenticated && route == VIEWS.payments.path) {
       Get.toNamed(
-        VIEWS.register.path,
+        VIEWS.login.path,
         arguments: {
           'returnRoute': VIEWS.payments.path,
         },

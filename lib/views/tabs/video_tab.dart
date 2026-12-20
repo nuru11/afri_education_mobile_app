@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:vector_academy/controllers/subject/chapter_detail_controller.dart';
 import 'package:vector_academy/models/models.dart';
+import 'package:vector_academy/utils/auth_guard.dart';
 
 class VideoTab extends StatelessWidget {
   const VideoTab({super.key});
@@ -294,7 +295,7 @@ class VideoTab extends StatelessWidget {
                               ],
                             ),
                             child: Icon(
-                              isLocked ? Icons.lock : Icons.play_arrow,
+                              isLocked ? lockedAccessIcon() : Icons.play_arrow,
                               color: isLocked
                                   ? Colors.grey[600]
                                   : theme.colorScheme.primary,
@@ -516,13 +517,13 @@ class VideoTab extends StatelessWidget {
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   Icon(
-                                    Icons.lock,
+                                    lockedAccessIcon(),
                                     size: 16,
                                     color: theme.colorScheme.error,
                                   ),
                                   SizedBox(width: 6),
                                   Text(
-                                    'Locked',
+                                    lockedAccessLabel('Locked'),
                                     style: theme.textTheme.labelMedium
                                         ?.copyWith(
                                           color: theme.colorScheme.error,

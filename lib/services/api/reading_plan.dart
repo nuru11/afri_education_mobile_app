@@ -6,6 +6,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:vector_academy/models/reading_premium.dart';
 import 'package:vector_academy/services/api/api.dart';
 import 'package:vector_academy/services/api/exceptions.dart';
+import 'package:vector_academy/services/api/feature_flags.dart';
 import 'package:vector_academy/services/note_file_cache.dart';
 import 'package:vector_academy/utils/utils.dart';
 
@@ -19,6 +20,7 @@ class ReadingPlanService extends GetxController {
       final response = await apiClient.get(
         '/app/reading-plans/',
         authenticated: true,
+        queryParameters: plannerAccessQueryParameters(),
       );
       if (response.statusCode == 200 && response.data is List) {
         return (response.data as List)
@@ -39,6 +41,7 @@ class ReadingPlanService extends GetxController {
     final response = await apiClient.post(
       '/app/reading-plans/$id/mark-read/',
       authenticated: true,
+      queryParameters: plannerAccessQueryParameters(),
     );
     if (response.statusCode == 200) {
       return ReadingPlanDocument.fromJson(response.data);
@@ -56,6 +59,7 @@ class ReadingPlanService extends GetxController {
 
     final response = await apiClient.dio.get<List<int>>(
       '/app/reading-plans/$id/file/',
+      queryParameters: plannerAccessQueryParameters(),
       options: Options(
         responseType: ResponseType.bytes,
         headers: {'Authorization': 'Bearer'},

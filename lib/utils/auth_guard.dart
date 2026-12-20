@@ -16,6 +16,49 @@ bool get isCurrentUserAuthenticated =>
     Get.isRegistered<AuthService>() &&
     Get.find<AuthService>().isAuthenticated;
 
+const String loginToUnlockLabel = 'Login to unlock';
+const IconData loginToUnlockIcon = Icons.login_rounded;
+
+IconData lockedAccessIcon({IconData lockedIcon = Icons.lock}) {
+  return isCurrentUserAuthenticated ? lockedIcon : loginToUnlockIcon;
+}
+
+String lockedAccessLabel(String loggedInLabel) {
+  return isCurrentUserAuthenticated ? loggedInLabel : loginToUnlockLabel;
+}
+
+String lockedAccessBadgeLabel({String loggedInLabel = 'LOCKED'}) {
+  return isCurrentUserAuthenticated ? loggedInLabel : 'LOGIN';
+}
+
+void showLockedAccessSnackbar({
+  required String title,
+  required String message,
+  Color? backgroundColor,
+  Color? colorText,
+  SnackPosition snackPosition = SnackPosition.BOTTOM,
+}) {
+  if (!isCurrentUserAuthenticated) {
+    Get.snackbar(
+      'Login required',
+      loginToUnlockLabel,
+      backgroundColor: backgroundColor ?? Colors.orange,
+      colorText: colorText ?? Colors.white,
+      snackPosition: snackPosition,
+    );
+    requireAuth();
+    return;
+  }
+
+  Get.snackbar(
+    title,
+    message,
+    backgroundColor: backgroundColor,
+    colorText: colorText,
+    snackPosition: snackPosition,
+  );
+}
+
 String get startupRoute {
   if (FlavorConfig.supportsParentMode) {
     final audience = ConfigPreference.getAppAudience();
@@ -81,9 +124,9 @@ bool requireAuth({
     authCheckoutArgsKey: returnArgs,
   };
   if (replace) {
-    Get.offNamed(VIEWS.register.path, arguments: arguments);
+    Get.offNamed(VIEWS.login.path, arguments: arguments);
   } else {
-    Get.toNamed(VIEWS.register.path, arguments: arguments);
+    Get.toNamed(VIEWS.login.path, arguments: arguments);
   }
   return false;
 }
@@ -108,17 +151,6 @@ Map<String, dynamic>? captureAuthRedirectArgs([dynamic rawArgs]) {
 }
 
 void navigateAfterAuth([Map<String, dynamic>? redirectArgs]) {
-  final args = redirectArgs ?? captureAuthRedirectArgs();
-  final returnRoute = args?[authReturnRouteKey] as String?;
-  final checkoutArgs = args?[authCheckoutArgsKey];
-
   clearHomeTabControllers();
   Get.offAllNamed(VIEWS.home.path);
-  if (returnRoute != null &&
-      returnRoute.isNotEmpty &&
-      returnRoute != VIEWS.home.path) {
-    Future.microtask(() {
-      Get.toNamed(returnRoute, arguments: checkoutArgs);
-    });
-  }
 }

@@ -108,9 +108,9 @@ class ChapterDetailController extends GetxController {
   }
 
   void _showLockedContentMessage() {
-    Get.snackbar(
-      'Locked Content',
-      'Subscribe to this subject to access all Sections.',
+    showLockedAccessSnackbar(
+      title: 'Locked Content',
+      message: 'Subscribe to this subject to access all Sections.',
       backgroundColor: Colors.orange,
       colorText: Colors.white,
     );

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:vector_academy/controllers/subject/subject_controller.dart';
 import 'package:vector_academy/models/models.dart';
+import 'package:vector_academy/utils/auth_guard.dart';
 import 'package:vector_academy/utils/navigation_utils.dart';
 
 class SubjectPage extends StatefulWidget {
@@ -495,8 +496,10 @@ class _SubjectPageState extends State<SubjectPage>
                                       ),
                                       borderRadius: BorderRadius.circular(16),
                                     ),
-                                    child: const Icon(
-                                      Icons.lock_rounded,
+                                    child: Icon(
+                                      lockedAccessIcon(
+                                        lockedIcon: Icons.lock_rounded,
+                                      ),
                                       color: Colors.white,
                                       size: 24,
                                     ),
@@ -530,9 +533,9 @@ class _SubjectPageState extends State<SubjectPage>
                               color: Colors.amber.withValues(alpha: 0.9),
                               borderRadius: BorderRadius.circular(8),
                             ),
-                            child: const Text(
-                              'PRO',
-                              style: TextStyle(
+                            child: Text(
+                              isCurrentUserAuthenticated ? 'PRO' : 'LOGIN',
+                              style: const TextStyle(
                                 color: Colors.white,
                                 fontSize: 10,
                                 fontWeight: FontWeight.bold,

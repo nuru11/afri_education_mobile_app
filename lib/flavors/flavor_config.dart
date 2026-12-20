@@ -96,6 +96,10 @@ class FlavorConfig {
   /// or a saved value from a previous launch.
   static bool? remoteParentModeEnabled;
 
+  /// When true, Study hub premium features are free for logged-in users
+  /// on this platform. Defaults to paid until the admin flag is loaded.
+  static bool remotePlannerFree = false;
+
   static bool get _flavorAllowsParentMode =>
       _parentModeFlavors.contains(flavorName) ||
       _parentModePackages.contains(backendAppPackage);

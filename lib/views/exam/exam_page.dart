@@ -1082,7 +1082,9 @@ class _ExamSectionRow extends StatelessWidget {
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Icon(
-                    group.isLocked ? Icons.lock_outline : Icons.quiz_outlined,
+                    group.isLocked
+                        ? lockedAccessIcon(lockedIcon: Icons.lock_outline)
+                        : Icons.quiz_outlined,
                     size: 22,
                     color: const Color(0xFF64748B),
                   ),

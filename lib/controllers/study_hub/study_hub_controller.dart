@@ -1,5 +1,6 @@
 import 'package:get/get.dart';
 import 'package:vector_academy/services/premium_service.dart';
+import 'package:vector_academy/utils/auth_guard.dart';
 import 'package:vector_academy/views/study_hub/upgrade_premium_dialog.dart';
 
 class StudyHubController extends GetxController {
@@ -11,6 +12,9 @@ class StudyHubController extends GetxController {
   Future<void> selectTab(int index) async {
     if (index == _tabIndex) return;
     if (index > 0) {
+      if (!requireAuth()) {
+        return;
+      }
       final premium = Get.find<PremiumService>();
       if (!premium.isPremium) {
         final names = ['Pomodoro', 'Reading Plan', 'Challenge'];
