@@ -48,6 +48,21 @@ class ParentModeController extends GetxController {
       update();
       bootstrap();
     });
+    FlavorConfig.signupAllowedNotifier.addListener(_onCountryChanged);
+    bootstrap();
+  }
+
+  @override
+  void onClose() {
+    FlavorConfig.signupAllowedNotifier.removeListener(_onCountryChanged);
+    super.onClose();
+  }
+
+  /// Leaves or restores parent mode without changing the saved choice, so a
+  /// linked parent gets it back on returning to Ethiopia.
+  void _onCountryChanged() {
+    _applyLocalFlag(Get.find<AuthService>().user.value?.id);
+    if (link == null) bootstrapped = false;
     bootstrap();
   }
 

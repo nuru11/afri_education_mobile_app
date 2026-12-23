@@ -271,7 +271,7 @@ class ProfilePage extends StatelessWidget {
             ),
             SizedBox(height: 20),
 
-            if (FlavorConfig.supportsParentMode) ...[
+            if (FlavorConfig.canStartParentMode) ...[
               _buildActionButton(
                 context,
                 Icons.family_restroom,

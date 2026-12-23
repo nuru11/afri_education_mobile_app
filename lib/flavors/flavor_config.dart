@@ -102,11 +102,13 @@ class FlavorConfig {
   /// on this platform. Defaults to paid until the admin flag is loaded.
   static bool remotePlannerFree = false;
 
-  /// False when the server says this visitor's country cannot sign up.
-  /// Stays true until known; the server also enforces this on register.
-  static bool get signupAllowed => signupAllowedNotifier.value;
+  /// True only after the server confirms this visitor's country can sign up.
+  /// Never saved between launches, because the country can change.
+  static bool get signupAllowed => signupAllowedNotifier.value == true;
   static set signupAllowed(bool value) => signupAllowedNotifier.value = value;
-  static final signupAllowedNotifier = ValueNotifier<bool>(true);
+
+  /// Null until the server answers for the first time in this launch.
+  static final signupAllowedNotifier = ValueNotifier<bool?>(null);
 
   static bool get _flavorAllowsParentMode =>
       _parentModeFlavors.contains(flavorName) ||
@@ -115,6 +117,14 @@ class FlavorConfig {
   /// Entrance and Ministry only, and only when the admin switch for this
   /// platform is on. A missing saved value stays shown so a failed first
   /// request does not skip parent mode. An explicit false hides it.
+  /// Hidden once the server says the visitor is outside Ethiopia. While the
+  /// country is unknown it stays on, so linked parents keep it when offline.
   static bool get supportsParentMode =>
-      _flavorAllowsParentMode && (remoteParentModeEnabled ?? true);
+      _flavorAllowsParentMode &&
+      (remoteParentModeEnabled ?? true) &&
+      signupAllowedNotifier.value != false;
+
+  /// Controls the buttons that lead into parent mode. Unlike
+  /// [supportsParentMode], this waits for the country to be confirmed.
+  static bool get canStartParentMode => supportsParentMode && signupAllowed;
 }

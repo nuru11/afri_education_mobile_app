@@ -1,7 +1,7 @@
 import 'package:vector_academy/flavors/flavor_config.dart';
 import 'package:vector_academy/services/api/api.dart';
-import 'package:vector_academy/utils/constants/constants.dart';
 import 'package:vector_academy/utils/storages/config.dart';
+import 'package:vector_academy/utils/utils.dart';
 
 /// Query params the Study hub APIs need so the backend can honor the
 /// Android/iOS planner-free checkboxes.
@@ -24,8 +24,6 @@ class FeatureFlagsService {
         ConfigPreference.getCachedShowParentMode();
     FlavorConfig.remotePlannerFree =
         ConfigPreference.getCachedPlannerFree() ?? false;
-    FlavorConfig.signupAllowed =
-        ConfigPreference.getCachedSignupAllowed() ?? true;
     try {
       final response = await _apiClient.get(
         '/app/feature-flags/',
@@ -47,13 +45,17 @@ class FeatureFlagsService {
           FlavorConfig.remotePlannerFree = plannerFree;
           await ConfigPreference.setCachedPlannerFree(plannerFree);
         }
-        await _applySignupAllowed(data);
+        FlavorConfig.signupAllowed = data['signup_allowed'] == true;
       }
     } catch (_) {}
   }
 
-  /// Rechecks only the signup switch. A failed request keeps the current value.
-  Future<void> refreshSignupAllowed(String appPackage) async {
+  static int _latestSignupCheck = 0;
+
+  /// Rechecks only the signup switch. A failed request keeps the current value
+  /// and returns false so the caller can retry.
+  Future<bool> refreshSignupAllowed(String appPackage) async {
+    final check = ++_latestSignupCheck;
     try {
       final response = await _apiClient.get(
         '/app/feature-flags/',
@@ -63,18 +65,18 @@ class FeatureFlagsService {
           'platform': is_ios ? 'ios' : 'android',
         },
       );
+      // A slow answer from before a network change must not win.
+      if (check != _latestSignupCheck) return true;
       final data = response.data;
       if (response.statusCode == 200 && data is Map) {
-        await _applySignupAllowed(data);
+        FlavorConfig.signupAllowed = data['signup_allowed'] == true;
+        return true;
       }
-    } catch (_) {}
-  }
-
-  Future<void> _applySignupAllowed(Map data) async {
-    final allowed = data['signup_allowed'];
-    if (allowed is! bool) return;
-    FlavorConfig.signupAllowed = allowed;
-    await ConfigPreference.setCachedSignupAllowed(allowed);
+      logger.w('Signup check failed: HTTP ${response.statusCode}');
+    } catch (e) {
+      logger.w('Signup check failed: $e');
+    }
+    return check != _latestSignupCheck;
   }
 
   /// Missing row, unknown package, and request failures all hide the button.
@@ -90,7 +92,6 @@ class FeatureFlagsService {
         },
       );
       if (response.statusCode == 200 && response.data is Map) {
-        await _applySignupAllowed(response.data as Map);
         return response.data['show_agent_button'] == true;
       }
     } catch (_) {

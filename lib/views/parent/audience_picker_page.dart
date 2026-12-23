@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:vector_academy/components/ui/signup_access.dart';
 import 'package:vector_academy/controllers/parent/parent_mode_controller.dart';
 import 'package:vector_academy/flavors/flavor_config.dart';
 import 'package:vector_academy/utils/auth_guard.dart';
@@ -15,7 +16,9 @@ class AudiencePickerPage extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => SignupAccess(builder: _buildPage);
+
+  Widget _buildPage(BuildContext context) {
     final theme = Theme.of(context);
     return Scaffold(
       backgroundColor: const Color(0xffefefef),
@@ -51,14 +54,16 @@ class AudiencePickerPage extends StatelessWidget {
                 body: 'Study, take exams, and use your own account.',
                 onTap: () => _choose(AppAudience.student),
               ),
-              const SizedBox(height: 12),
-              _AudienceChoice(
-                icon: Icons.family_restroom,
-                title: 'Parent',
-                body:
-                    'Link your child\'s phone, follow their exams and results, and buy courses for them.',
-                onTap: () => _choose(AppAudience.parent),
-              ),
+              if (FlavorConfig.canStartParentMode) ...[
+                const SizedBox(height: 12),
+                _AudienceChoice(
+                  icon: Icons.family_restroom,
+                  title: 'Parent',
+                  body:
+                      'Link your child\'s phone, follow their exams and results, and buy courses for them.',
+                  onTap: () => _choose(AppAudience.parent),
+                ),
+              ],
             ],
           ),
         ),

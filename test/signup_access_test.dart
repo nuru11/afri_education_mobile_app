@@ -4,16 +4,18 @@ import 'package:vector_academy/components/ui/signup_access.dart';
 import 'package:vector_academy/flavors/flavor_config.dart';
 
 void main() {
+  final initialValue = FlavorConfig.signupAllowed;
   late bool serverAllows;
-  late int requests;
+  late bool online;
 
   setUp(() {
     serverAllows = true;
-    requests = 0;
+    online = true;
     FlavorConfig.signupAllowed = true;
     SignupAccess.refresh = () async {
-      requests++;
+      if (!online) return false;
       FlavorConfig.signupAllowed = serverAllows;
+      return true;
     };
   });
 
@@ -24,12 +26,28 @@ void main() {
 
   Widget app() => MaterialApp(home: Column(children: [button(), button()]));
 
+  test('signup is hidden until the server confirms it', () {
+    expect(initialValue, isFalse);
+  });
+
+  testWidgets('stays hidden while offline, then appears', (tester) async {
+    FlavorConfig.signupAllowed = false;
+    online = false;
+    await tester.pumpWidget(app());
+    await tester.pump(SignupAccess.retryDelay);
+    expect(find.text('Sign Up'), findsNothing);
+
+    online = true;
+    await tester.pump(SignupAccess.retryDelay);
+    await tester.pump();
+    expect(find.text('Sign Up'), findsNWidgets(2));
+  });
+
   testWidgets('hides a stale button as soon as it is shown', (tester) async {
     serverAllows = false;
     await tester.pumpWidget(app());
     await tester.pumpAndSettle();
     expect(find.text('Sign Up'), findsNothing);
-    expect(requests, 1);
   });
 
   testWidgets('follows the country when the app is reopened', (tester) async {

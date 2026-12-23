@@ -62,7 +62,7 @@ void showLockedAccessSnackbar({
 String get startupRoute {
   if (FlavorConfig.supportsParentMode) {
     final audience = ConfigPreference.getAppAudience();
-    if (audience == null) {
+    if (audience == null && FlavorConfig.canStartParentMode) {
       return VIEWS.audience.path;
     }
     if (audience == AppAudience.parent) {

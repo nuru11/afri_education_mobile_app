@@ -9,6 +9,7 @@ import 'package:vector_academy/controllers/controllers.dart';
 import 'package:get/get.dart';
 import 'package:vector_academy/services/services.dart';
 import 'package:vector_academy/components/components.dart';
+import 'package:vector_academy/components/ui/signup_access.dart';
 import 'package:vector_academy/utils/utils.dart';
 import 'package:vector_academy/models/models.dart';
 import 'package:vector_academy/flavors/flavor_config.dart';
@@ -73,7 +74,8 @@ class MyApp extends StatelessWidget {
         ),
         GetPage(
           name: VIEWS.home.path,
-          page: () => const Home(),
+          // Home listens to ParentModeController; this keeps the country fresh.
+          page: () => SignupAccess(builder: (_) => const Home()),
           binding: BindingsBuilder(() {
             Get.put(MainNavigationController(), permanent: true);
             Get.put(HomeDashboardController(), permanent: true);
