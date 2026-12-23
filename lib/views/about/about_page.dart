@@ -602,6 +602,18 @@ class _AboutPageState extends State<AboutPage> {
             ),
             textAlign: TextAlign.center,
           ),
+
+          // Credit required by the DB-IP Lite licence (CC BY 4.0).
+          TextButton(
+            onPressed: () => launchUrl(
+              Uri.parse('https://db-ip.com'),
+              mode: LaunchMode.externalApplication,
+            ),
+            child: const Text(
+              'IP Geolocation by DB-IP',
+              style: TextStyle(fontSize: 12),
+            ),
+          ),
         ],
       ),
     );

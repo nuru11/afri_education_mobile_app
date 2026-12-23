@@ -13,6 +13,7 @@ import 'package:vector_academy/utils/utils.dart';
 import 'package:vector_academy/models/models.dart';
 import 'package:vector_academy/flavors/flavor_config.dart';
 import 'package:vector_academy/utils/app_update_prompt.dart';
+import 'package:vector_academy/utils/signup_guard.dart';
 
 void main() async {
   // Remove debug banner
@@ -82,6 +83,7 @@ class MyApp extends StatelessWidget {
         GetPage(
           name: VIEWS.register.path,
           page: () => Register(),
+          middlewares: [SignupGuard()],
           binding: BindingsBuilder(() {
             Get.lazyPut(() => RegisterController());
           }),

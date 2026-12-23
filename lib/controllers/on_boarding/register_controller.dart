@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:dio/dio.dart';
 import 'package:get/get.dart';
+import 'package:vector_academy/flavors/flavor_config.dart';
 import 'package:vector_academy/models/models.dart';
 import 'package:vector_academy/services/services.dart';
 import 'package:vector_academy/services/api/exceptions.dart';
 import 'package:vector_academy/utils/utils.dart';
 import 'package:vector_academy/services/api/device.dart';
+import 'package:vector_academy/views/views.dart';
 
 class RegisterController extends GetxController {
   GlobalKey<FormState> formKey = GlobalKey<FormState>();
@@ -170,6 +172,26 @@ class RegisterController extends GetxController {
     // Recreate formKey to avoid GlobalKey conflicts when widget rebuilds
     formKey = GlobalKey<FormState>();
     loadGrades();
+    _recheckSignupAllowed();
+  }
+
+  /// The value loaded at startup can be stale, so confirm it on every visit.
+  Future<void> _recheckSignupAllowed() async {
+    await FeatureFlagsService().refreshSignupAllowed(backendAppPackage);
+    if (isClosed || FlavorConfig.signupAllowed) return;
+    if (Get.currentRoute != VIEWS.register.path) return;
+
+    if (Get.previousRoute == VIEWS.login.path) {
+      // Return to the open login screen; its form key allows only one instance.
+      Get.until((route) => route.settings.name == VIEWS.login.path);
+    } else {
+      Get.until((route) => route.settings.name == VIEWS.register.path);
+      Get.offNamed(VIEWS.login.path, arguments: _redirectArgs);
+    }
+    AppSnackbar.showWarning(
+      'Sign up unavailable',
+      'Sign up is only available in Ethiopia.',
+    );
   }
 
   @override

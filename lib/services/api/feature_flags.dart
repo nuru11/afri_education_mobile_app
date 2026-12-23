@@ -24,6 +24,8 @@ class FeatureFlagsService {
         ConfigPreference.getCachedShowParentMode();
     FlavorConfig.remotePlannerFree =
         ConfigPreference.getCachedPlannerFree() ?? false;
+    FlavorConfig.signupAllowed =
+        ConfigPreference.getCachedSignupAllowed() ?? true;
     try {
       final response = await _apiClient.get(
         '/app/feature-flags/',
@@ -45,8 +47,34 @@ class FeatureFlagsService {
           FlavorConfig.remotePlannerFree = plannerFree;
           await ConfigPreference.setCachedPlannerFree(plannerFree);
         }
+        await _applySignupAllowed(data);
       }
     } catch (_) {}
+  }
+
+  /// Rechecks only the signup switch. A failed request keeps the current value.
+  Future<void> refreshSignupAllowed(String appPackage) async {
+    try {
+      final response = await _apiClient.get(
+        '/app/feature-flags/',
+        authenticated: false,
+        queryParameters: {
+          'app_package': appPackage,
+          'platform': is_ios ? 'ios' : 'android',
+        },
+      );
+      final data = response.data;
+      if (response.statusCode == 200 && data is Map) {
+        await _applySignupAllowed(data);
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _applySignupAllowed(Map data) async {
+    final allowed = data['signup_allowed'];
+    if (allowed is! bool) return;
+    FlavorConfig.signupAllowed = allowed;
+    await ConfigPreference.setCachedSignupAllowed(allowed);
   }
 
   /// Missing row, unknown package, and request failures all hide the button.
@@ -62,6 +90,7 @@ class FeatureFlagsService {
         },
       );
       if (response.statusCode == 200 && response.data is Map) {
+        await _applySignupAllowed(response.data as Map);
         return response.data['show_agent_button'] == true;
       }
     } catch (_) {

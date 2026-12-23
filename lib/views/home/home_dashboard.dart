@@ -1371,6 +1371,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:vector_academy/components/components.dart';
+import 'package:vector_academy/components/ui/signup_access.dart';
 import 'package:vector_academy/controllers/controllers.dart';
 import "package:vector_academy/models/models.dart";
 import "package:vector_academy/services/services.dart";
@@ -1403,7 +1404,7 @@ class HomeDashboard extends StatelessWidget {
       builder: (controller) => Scaffold(
         key: _scaffoldKey,
         backgroundColor: Colors.white,
-        drawer: _buildNavigationDrawer(context),
+        drawer: SignupAccess(builder: _buildNavigationDrawer),
         body: SafeArea(
           child: Column(
             children: [
@@ -2133,7 +2134,9 @@ class HomeDashboard extends StatelessWidget {
                           isAuthenticated
                               ? (coreService.authService.user.value?.phoneNumber ??
                                   '')
-                              : 'Sign up to purchase courses',
+                              : FlavorConfig.signupAllowed
+                              ? 'Sign up to purchase courses'
+                              : 'Login to purchase courses',
                           style: TextStyle(fontSize: 12, color: Colors.white60),
                         ),
                       ],
@@ -2261,15 +2264,16 @@ class HomeDashboard extends StatelessWidget {
                       isDestructive: true,
                     )
                   else ...[
-                    _buildModernDrawerMenuItem(
-                      icon: Icons.person_add_alt_1_rounded,
-                      title: 'Sign Up',
-                      subtitle: 'Create an account',
-                      onTap: () {
-                        Navigator.of(context).pop();
-                        Get.toNamed(VIEWS.register.path);
-                      },
-                    ),
+                    if (FlavorConfig.signupAllowed)
+                      _buildModernDrawerMenuItem(
+                        icon: Icons.person_add_alt_1_rounded,
+                        title: 'Sign Up',
+                        subtitle: 'Create an account',
+                        onTap: () {
+                          Navigator.of(context).pop();
+                          Get.toNamed(VIEWS.register.path);
+                        },
+                      ),
                     _buildModernDrawerMenuItem(
                       icon: Icons.login_rounded,
                       title: 'Login',

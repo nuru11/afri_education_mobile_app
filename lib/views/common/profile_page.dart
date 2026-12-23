@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:vector_academy/components/ui/signup_access.dart';
 import 'package:vector_academy/controllers/controllers.dart';
 import 'package:vector_academy/flavors/flavor_config.dart';
 import 'package:vector_academy/utils/navigation_utils.dart';
@@ -21,10 +22,15 @@ class ProfilePage extends StatelessWidget {
           child: CustomScrollView(
             slivers: [
               // App Bar
-              _buildSliverAppBar(context, controller),
+              SignupAccess(
+                builder: (context) => _buildSliverAppBar(context, controller),
+              ),
               // Profile Content
               SliverToBoxAdapter(
-                child: _buildProfileContent(context, controller),
+                child: SignupAccess(
+                  builder: (context) =>
+                      _buildProfileContent(context, controller),
+                ),
               ),
             ],
           ),
@@ -115,7 +121,9 @@ class ProfilePage extends StatelessWidget {
                   Text(
                     controller.isAuthenticated
                         ? (controller.user?.grade.name ?? '')
-                        : 'Sign up to save your progress',
+                        : FlavorConfig.signupAllowed
+                        ? 'Sign up to save your progress'
+                        : 'Login to save your progress',
                     style: TextStyle(
                       fontSize: 16,
                       color: Colors.white.withValues(alpha: 0.9),
@@ -140,39 +148,41 @@ class ProfilePage extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (!controller.isAuthenticated) ...[
-            Text(
-              'Create an account',
-              style: TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-                color: Colors.grey[800],
+            if (FlavorConfig.signupAllowed) ...[
+              Text(
+                'Create an account',
+                style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.grey[800],
+                ),
               ),
-            ),
-            SizedBox(height: 8),
-            Text(
-              'Sign up to purchase courses and track your progress.',
-              style: TextStyle(fontSize: 14, color: Colors.grey[600]),
-            ),
-            SizedBox(height: 20),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                onPressed: () => Get.toNamed(VIEWS.register.path),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.blue[600],
-                  foregroundColor: Colors.white,
-                  padding: EdgeInsets.symmetric(vertical: 16),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
+              SizedBox(height: 8),
+              Text(
+                'Sign up to purchase courses and track your progress.',
+                style: TextStyle(fontSize: 14, color: Colors.grey[600]),
+              ),
+              SizedBox(height: 20),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: () => Get.toNamed(VIEWS.register.path),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.blue[600],
+                    foregroundColor: Colors.white,
+                    padding: EdgeInsets.symmetric(vertical: 16),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  child: Text(
+                    'Sign Up',
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
                   ),
                 ),
-                child: Text(
-                  'Sign Up',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-                ),
               ),
-            ),
-            SizedBox(height: 12),
+              SizedBox(height: 12),
+            ],
             SizedBox(
               width: double.infinity,
               child: OutlinedButton(

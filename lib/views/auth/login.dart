@@ -4,13 +4,16 @@ import 'package:get/get.dart';
 import 'package:vector_academy/views/views.dart';
 import 'package:vector_academy/controllers/on_boarding/login_controller.dart';
 import 'package:vector_academy/components/components.dart';
+import 'package:vector_academy/components/ui/signup_access.dart';
 import 'package:vector_academy/flavors/flavor_config.dart';
 
 class Login extends StatelessWidget {
   const Login({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => SignupAccess(builder: _buildPage);
+
+  Widget _buildPage(BuildContext context) {
     return Scaffold(
       backgroundColor: Color(0xffefefef),
       body: SingleChildScrollView(
@@ -68,30 +71,31 @@ class Login extends StatelessWidget {
                   ),
                 ),
                 SizedBox(height: 10),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      'Don\'t have an account?',
-                      style: Theme.of(context).textTheme.bodyMedium,
-                    ),
-                    TextButton(
-                      onPressed: () {
-                        Get.toNamed(
-                          VIEWS.register.path,
-                          arguments: Get.arguments,
-                        );
-                      },
-                      child: Text(
-                        'Register',
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: Theme.of(context).colorScheme.primary,
-                          fontWeight: FontWeight.w500,
+                if (FlavorConfig.signupAllowed)
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        'Don\'t have an account?',
+                        style: Theme.of(context).textTheme.bodyMedium,
+                      ),
+                      TextButton(
+                        onPressed: () {
+                          Get.toNamed(
+                            VIEWS.register.path,
+                            arguments: Get.arguments,
+                          );
+                        },
+                        child: Text(
+                          'Register',
+                          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                            color: Theme.of(context).colorScheme.primary,
+                            fontWeight: FontWeight.w500,
+                          ),
                         ),
                       ),
-                    ),
-                  ],
-                ),
+                    ],
+                  ),
                 SizedBox(height: 10),
                 // Terms and Privacy Links
                 Padding(
@@ -104,7 +108,9 @@ class Login extends StatelessWidget {
                       ).textTheme.bodySmall?.copyWith(color: Colors.grey),
                       children: [
                         TextSpan(
-                          text: 'By creating an account, you agree to our ',
+                          text: FlavorConfig.signupAllowed
+                              ? 'By creating an account, you agree to our '
+                              : 'By logging in, you agree to our ',
                         ),
                         TextSpan(
                           text: 'Terms & Conditions',

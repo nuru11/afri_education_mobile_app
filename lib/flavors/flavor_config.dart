@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 /// Per-app branding and backend identity. Add a new entry here for each flavor.
 class FlavorValues {
   const FlavorValues({
@@ -99,6 +101,12 @@ class FlavorConfig {
   /// When true, Study hub premium features are free for logged-in users
   /// on this platform. Defaults to paid until the admin flag is loaded.
   static bool remotePlannerFree = false;
+
+  /// False when the server says this visitor's country cannot sign up.
+  /// Stays true until known; the server also enforces this on register.
+  static bool get signupAllowed => signupAllowedNotifier.value;
+  static set signupAllowed(bool value) => signupAllowedNotifier.value = value;
+  static final signupAllowedNotifier = ValueNotifier<bool>(true);
 
   static bool get _flavorAllowsParentMode =>
       _parentModeFlavors.contains(flavorName) ||

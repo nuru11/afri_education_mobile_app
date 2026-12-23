@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:app_links/app_links.dart';
 import 'package:get/get.dart';
 import 'package:vector_academy/controllers/controllers.dart';
+import 'package:vector_academy/flavors/flavor_config.dart';
 import 'package:vector_academy/models/models.dart';
 import 'package:vector_academy/services/services.dart';
 import 'package:vector_academy/utils/device/device.dart';
@@ -72,6 +73,12 @@ class DeepLinkService {
           break;
 
         case '/register':
+          if (!FlavorConfig.signupAllowed) {
+            _navigateToRoute(
+              isCurrentUserAuthenticated ? VIEWS.home.path : VIEWS.login.path,
+            );
+            break;
+          }
           // Extract agent_id from query parameters if present
           logger.d('queryParams: $queryParams');
           if (queryParams.containsKey('agent_id')) {
