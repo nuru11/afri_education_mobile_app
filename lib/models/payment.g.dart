@@ -16,6 +16,7 @@ Payment _$PaymentFromJson(Map<String, dynamic> json) => Payment(
       ? null
       : PaymentMethod.fromJson(json['payment_method'] as Map<String, dynamic>),
   referralCode: json['referral_code'] as String?,
+  receiptReplacementsLeft: (json['receipt_replacements_left'] as num?)?.toInt(),
   createdAt: DateTime.parse(json['created_at'] as String),
 );
 
@@ -27,6 +28,7 @@ Map<String, dynamic> _$PaymentToJson(Payment instance) => <String, dynamic>{
   'package': instance.package,
   'payment_method': instance.paymentMethod,
   'referral_code': instance.referralCode,
+  'receipt_replacements_left': instance.receiptReplacementsLeft,
   'created_at': instance.createdAt.toIso8601String(),
 };
 

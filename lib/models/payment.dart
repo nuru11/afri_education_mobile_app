@@ -31,6 +31,10 @@ class Payment {
   @JsonKey(name: 'referral_code')
   final String? referralCode;
 
+  /// Null when the server does not send a limit.
+  @JsonKey(name: 'receipt_replacements_left')
+  final int? receiptReplacementsLeft;
+
   @JsonKey(name: 'created_at')
   final DateTime createdAt;
 
@@ -42,6 +46,7 @@ class Payment {
     required this.package,
     this.paymentMethod,
     this.referralCode,
+    this.receiptReplacementsLeft,
     required this.createdAt,
   });
 

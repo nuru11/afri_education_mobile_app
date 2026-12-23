@@ -60,6 +60,7 @@ class PaymentController extends GetxController {
   int _paymentMethodLoads = 0;
   bool isLoadingPayments = false;
   bool isCreatingPayment = false;
+  bool isReplacingReceipt = false;
   User? _user;
 
   bool get _openedAsLockedGift {
@@ -531,6 +532,92 @@ class PaymentController extends GetxController {
         transactionReference: transactionReference,
         isTrial: isTrial,
       );
+    }
+  }
+
+  Payment? pendingPaymentFor(int packageId) {
+    Payment? latest;
+    for (final payment in userPayments) {
+      if (payment.successful || payment.package != packageId) continue;
+      if (payment.receipt.trim().isEmpty) continue;
+      if (latest == null || payment.createdAt.isAfter(latest.createdAt)) {
+        latest = payment;
+      }
+    }
+    return latest;
+  }
+
+  Future<bool> replaceReceipt({
+    required int paymentId,
+    required File file,
+  }) async {
+    isReplacingReceipt = true;
+    update();
+
+    try {
+      final device = await _ensureDeviceRegistered();
+      if (device.id.trim().isEmpty) {
+        Get.snackbar(
+          'Error',
+          'Could not identify this device. Please restart the app and try again.',
+          backgroundColor: Colors.red,
+          colorText: Colors.white,
+        );
+        return false;
+      }
+
+      Payment updated;
+      try {
+        updated = await _paymentService.replaceReceipt(
+          paymentId: paymentId,
+          file: file,
+          device: device.id,
+        );
+      } catch (e) {
+        if (!DeviceService.isOwnedByAnotherUser(e)) rethrow;
+        final phone = _user?.phoneNumber ?? '';
+        logger.w('Receipt replace device conflict; reminting and retrying: $e');
+        await UserDevice.remintDeviceId(phone);
+        try {
+          await DeviceService().registerDevice(phone);
+        } catch (regError) {
+          logger.w('Device register after remint failed: $regError');
+        }
+        final retryDevice = await UserDevice.getDeviceInfo(phone);
+        updated = await _paymentService.replaceReceipt(
+          paymentId: paymentId,
+          file: file,
+          device: retryDevice.id,
+        );
+      }
+
+      final index = userPayments.indexWhere((item) => item.id == updated.id);
+      if (index >= 0) {
+        userPayments[index] = updated;
+      } else {
+        userPayments.insert(0, updated);
+      }
+
+      Get.snackbar(
+        'Updated',
+        'Screenshot replaced. We will review it within 30 minutes.',
+        backgroundColor: Colors.green,
+        colorText: Colors.white,
+        duration: const Duration(seconds: 4),
+      );
+      return true;
+    } catch (e) {
+      logger.e(e);
+      Get.snackbar(
+        'Error',
+        ApiErrorMessage.from(e, fallback: 'Failed to replace screenshot'),
+        backgroundColor: Colors.red,
+        colorText: Colors.white,
+      );
+      return false;
+    } finally {
+      isReplacingReceipt = false;
+      update();
     }
   }
 

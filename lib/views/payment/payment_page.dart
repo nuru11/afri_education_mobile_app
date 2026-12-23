@@ -897,6 +897,9 @@ class PaymentPage extends StatelessWidget {
     PaymentController controller,
     int index,
   ) {
+    final pendingPayment = package.isLocked
+        ? controller.pendingPaymentFor(package.id)
+        : null;
     return TweenAnimationBuilder<double>(
       duration: Duration(milliseconds: 300 + (index * 100)),
       tween: Tween(begin: 0.0, end: 1.0),
@@ -1101,11 +1104,16 @@ class PaymentPage extends StatelessWidget {
                             if (package.isLocked)
                               Container(
                                 decoration: BoxDecoration(
-                                  gradient: const LinearGradient(
-                                    colors: [
-                                      Color(0xFF667eea),
-                                      Color(0xFF764ba2),
-                                    ],
+                                  gradient: LinearGradient(
+                                    colors: pendingPayment != null
+                                        ? [
+                                            Colors.orange.shade600,
+                                            Colors.orange.shade800,
+                                          ]
+                                        : const [
+                                            Color(0xFF667eea),
+                                            Color(0xFF764ba2),
+                                          ],
                                   ),
                                   borderRadius: BorderRadius.circular(16),
                                 ),
@@ -1117,8 +1125,8 @@ class PaymentPage extends StatelessWidget {
                                       controller,
                                     ),
                                     borderRadius: BorderRadius.circular(16),
-                                    child: const Padding(
-                                      padding: EdgeInsets.symmetric(
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(
                                         horizontal: 24,
                                         vertical: 12,
                                       ),
@@ -1126,16 +1134,20 @@ class PaymentPage extends StatelessWidget {
                                         mainAxisSize: MainAxisSize.min,
                                         children: [
                                           Text(
-                                            'Subscribe',
-                                            style: TextStyle(
+                                            pendingPayment != null
+                                                ? 'Under review'
+                                                : 'Subscribe',
+                                            style: const TextStyle(
                                               color: Colors.white,
                                               fontSize: 16,
                                               fontWeight: FontWeight.w600,
                                             ),
                                           ),
-                                          SizedBox(width: 8),
+                                          const SizedBox(width: 8),
                                           Icon(
-                                            Icons.arrow_forward_rounded,
+                                            pendingPayment != null
+                                                ? Icons.hourglass_top_rounded
+                                                : Icons.arrow_forward_rounded,
                                             color: Colors.white,
                                             size: 18,
                                           ),
@@ -1181,7 +1193,19 @@ class PaymentPage extends StatelessWidget {
                               ),
                           ],
                         ),
-                        if (package.isLocked &&
+                        if (pendingPayment != null)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 12),
+                            child: Text(
+                              'Your payment is waiting for approval.',
+                              style: TextStyle(
+                                color: Colors.orange.shade800,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        if (pendingPayment == null &&
+                            package.isLocked &&
                             package.trialAvailable &&
                             controller.purchaseForSelf) ...[
                           const SizedBox(height: 12),
@@ -1263,10 +1287,191 @@ class PaymentPage extends StatelessWidget {
     if (!requireAuthForPurchase(checkoutArgs: checkoutArgs)) {
       return;
     }
+    final pending = controller.pendingPaymentFor(package.id);
+    if (pending != null) {
+      Get.to(
+        () => _PendingReceiptPage(
+          package: package,
+          paymentId: pending.id,
+          controller: controller,
+        ),
+      );
+      return;
+    }
     if (!controller.beginCheckout(package, trial: trial)) {
       return;
     }
     Get.to(() => _PaymentMethodPage(package: package, controller: controller));
+  }
+}
+
+class _PendingReceiptPage extends StatefulWidget {
+  final Package package;
+  final int paymentId;
+  final PaymentController controller;
+
+  const _PendingReceiptPage({
+    required this.package,
+    required this.paymentId,
+    required this.controller,
+  });
+
+  @override
+  State<_PendingReceiptPage> createState() => _PendingReceiptPageState();
+}
+
+class _PendingReceiptPageState extends State<_PendingReceiptPage> {
+  File? _replacement;
+
+  Payment? get _payment {
+    for (final payment in widget.controller.userPayments) {
+      if (payment.id == widget.paymentId) return payment;
+    }
+    return widget.controller.pendingPaymentFor(widget.package.id);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.white,
+      appBar: AppBar(
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () => safePop(context: context),
+        ),
+        title: const Text('Payment submitted'),
+        elevation: 0,
+        backgroundColor: Colors.white,
+        foregroundColor: Colors.black87,
+      ),
+      body: GetBuilder<PaymentController>(
+        builder: (controller) {
+          final payment = _payment;
+          final receiptUrl = payment?.receipt.trim() ?? '';
+          final replacementsLeft = payment?.receiptReplacementsLeft;
+          final limitReached = replacementsLeft != null && replacementsLeft <= 0;
+          return ListView(
+            padding: const EdgeInsets.all(20),
+            children: [
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: Colors.orange.shade50,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: Colors.orange.shade200),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(
+                      Icons.hourglass_top_rounded,
+                      color: Colors.orange.shade800,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        'Your payment has been submitted. We will check it and approve it within 30 minutes.',
+                        style: TextStyle(
+                          color: Colors.orange.shade900,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                          height: 1.4,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 20),
+              Text(
+                widget.package.name,
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 16),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(16),
+                child: Container(
+                  height: 320,
+                  width: double.infinity,
+                  color: Colors.grey.shade100,
+                  child: _replacement != null
+                      ? Image.file(_replacement!, fit: BoxFit.contain)
+                      : receiptUrl.isEmpty
+                      ? const Center(child: Text('Receipt image unavailable'))
+                      : Image.network(
+                          FileDownloadUtil.resolveDownloadUrl(receiptUrl),
+                          fit: BoxFit.contain,
+                          loadingBuilder: (context, child, progress) {
+                            if (progress == null) return child;
+                            return const Center(
+                              child: CircularProgressIndicator(),
+                            );
+                          },
+                          errorBuilder: (context, error, stackTrace) =>
+                              const Center(
+                                child: Text('Could not load the screenshot'),
+                              ),
+                        ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                limitReached
+                    ? 'You have used all your screenshot replacements. Please wait for the review.'
+                    : replacementsLeft == null
+                    ? 'Uploaded screenshot. Replace it if you sent the wrong one.'
+                    : 'Uploaded screenshot. Replace it if you sent the wrong one. Replacements left: $replacementsLeft.',
+                style: TextStyle(color: Colors.grey.shade600),
+              ),
+              const SizedBox(height: 24),
+              SizedBox(
+                height: 48,
+                child: OutlinedButton.icon(
+                  onPressed: controller.isReplacingReceipt || limitReached
+                      ? null
+                      : _replaceScreenshot,
+                  icon: controller.isReplacingReceipt
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.photo_library_outlined),
+                  label: Text(
+                    controller.isReplacingReceipt
+                        ? 'Replacing...'
+                        : 'Replace screenshot',
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Future<void> _replaceScreenshot() async {
+    final picker = ImagePicker();
+    final image = await ImagePickerPermissions.pickImage(
+      picker: picker,
+      source: ImageSource.gallery,
+      maxWidth: 1920,
+      maxHeight: 1080,
+      imageQuality: 85,
+    );
+    if (image == null || !mounted) return;
+
+    final file = File(image.path);
+    final replaced = await widget.controller.replaceReceipt(
+      paymentId: widget.paymentId,
+      file: file,
+    );
+    if (!replaced || !mounted) return;
+    setState(() => _replacement = file);
   }
 }
 

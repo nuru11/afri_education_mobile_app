@@ -283,6 +283,38 @@ class PaymentService extends GetxController {
     );
   }
 
+  Future<Payment> replaceReceipt({
+    required int paymentId,
+    required File file,
+    required String device,
+  }) async {
+    final deviceId = device.trim();
+    if (deviceId.isEmpty) {
+      throw ApiException(
+        'Device ID is missing. Please restart the app and try again.',
+      );
+    }
+
+    final response = await apiClient.uploadFile(
+      '/app/payments/$paymentId/',
+      filePath: file.path,
+      fieldName: 'receipt',
+      queryParameters: {'device': deviceId},
+      authenticated: true,
+      method: 'PATCH',
+    );
+
+    if (response.statusCode == 200) {
+      logger.d(response.data);
+      return Payment.fromJson(Map<String, dynamic>.from(response.data as Map));
+    }
+    logger.e(response.data);
+
+    throw ApiException(
+      ApiErrorMessage.fromData(response.data) ?? 'Failed to replace receipt',
+    );
+  }
+
   // Get all available packages
   Future<List<Package>> getPackages(String deviceId, {int? grade}) async {
     try {
