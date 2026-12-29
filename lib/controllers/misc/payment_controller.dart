@@ -10,6 +10,7 @@ import 'package:vector_academy/services/services.dart';
 import 'package:vector_academy/services/api/device.dart';
 import 'package:vector_academy/services/api/exceptions.dart';
 import 'package:vector_academy/utils/utils.dart';
+import 'package:vector_academy/utils/payment_notification_permission.dart';
 import 'package:vector_academy/utils/storages/storages.dart';
 
 enum ReferralValidationStatus { idle, loading, valid, invalid }
@@ -21,8 +22,7 @@ class PaymentController extends GetxController {
   final ImagePicker _picker = ImagePicker();
   final TextEditingController referralTextController = TextEditingController();
   final TextEditingController recipientPhoneController = TextEditingController();
-  final TextEditingController transactionReferenceController =
-      TextEditingController();
+  final TextEditingController senderNameController = TextEditingController();
   static final RegExp _recipientPhonePattern = RegExp(r'^(7|9)\d{8}$');
 
   List<PaymentMethod> paymentMethods = <PaymentMethod>[];
@@ -30,7 +30,7 @@ class PaymentController extends GetxController {
   List<Package> packages = <Package>[];
   PaymentMethod? selectedPaymentMethod;
   File? selectedReceiptImage;
-  String transactionReference = '';
+  String senderName = '';
   String? referralCode;
   bool purchaseForSelf = true;
   bool lockGiftRecipient = false;
@@ -61,6 +61,7 @@ class PaymentController extends GetxController {
   bool isLoadingPayments = false;
   bool isCreatingPayment = false;
   bool isReplacingReceipt = false;
+  bool isSavingSenderName = false;
   User? _user;
 
   bool get _openedAsLockedGift {
@@ -129,7 +130,7 @@ class PaymentController extends GetxController {
     _recipientDebounceTimer?.cancel();
     referralTextController.dispose();
     recipientPhoneController.dispose();
-    transactionReferenceController.dispose();
+    senderNameController.dispose();
     super.onClose();
   }
 
@@ -138,16 +139,27 @@ class PaymentController extends GetxController {
     update();
   }
 
-  void setTransactionReference(String value) {
-    transactionReference = value;
+  void setSenderName(String value) {
+    senderName = value;
     update();
   }
 
-  String get submittedPaymentMessage {
-    if (transactionReference.trim().isEmpty) {
+  /// Null when the name can be sent. The bank messages use English letters.
+  static String? senderNameError(String value) {
+    final name = value.trim();
+    if (name.isEmpty) return null;
+    if (RegExp(r"^[A-Za-z][A-Za-z.'/-]*[A-Za-z.](\s|$)").hasMatch(name)) {
+      return null;
+    }
+    return 'Type the sender name in English letters, as your bank shows it.';
+  }
+
+  String submittedPaymentMessage(Payment payment) {
+    if (payment.successful) return 'Payment approved.';
+    if (senderName.trim().isEmpty) {
       return 'Payment submitted successfully! It will be reviewed by admin!';
     }
-    return 'Payment submitted. The course opens when the bank message matches.';
+    return 'Payment submitted. It is approved when the bank message matches.';
   }
 
   Package? _packageById(int packageId) {
@@ -482,7 +494,7 @@ class PaymentController extends GetxController {
     return UserDevice.getDeviceInfo(phone);
   }
 
-  Future<void> _uploadReceiptWithDeviceConflictRetry({
+  Future<Payment> _uploadReceiptWithDeviceConflictRetry({
     required File receiptFile,
     required int packageId,
     required double paymentAmount,
@@ -490,11 +502,11 @@ class PaymentController extends GetxController {
     required DeviceInfo device,
     String? recipientPhone,
     int? recipientDevice,
-    String? transactionReference,
+    String? senderName,
     bool isTrial = false,
   }) async {
     try {
-      await _paymentService.uploadReceipt(
+      return await _paymentService.uploadReceipt(
         file: receiptFile,
         package: packageId,
         paymentMethod: selectedPaymentMethod!.id,
@@ -503,7 +515,7 @@ class PaymentController extends GetxController {
         referralCode: referralCode,
         recipientPhone: recipientPhone,
         recipientDevice: recipientDevice,
-        transactionReference: transactionReference,
+        senderName: senderName,
         isTrial: isTrial,
       );
     } catch (e) {
@@ -520,7 +532,7 @@ class PaymentController extends GetxController {
         logger.w('Device register after remint failed: $regError');
       }
       final retryDevice = await UserDevice.getDeviceInfo(phone);
-      await _paymentService.uploadReceipt(
+      return await _paymentService.uploadReceipt(
         file: receiptFile,
         package: packageId,
         paymentMethod: selectedPaymentMethod!.id,
@@ -529,7 +541,7 @@ class PaymentController extends GetxController {
         referralCode: referralCode,
         recipientPhone: recipientPhone,
         recipientDevice: recipientDevice,
-        transactionReference: transactionReference,
+        senderName: senderName,
         isTrial: isTrial,
       );
     }
@@ -598,6 +610,10 @@ class PaymentController extends GetxController {
         userPayments.insert(0, updated);
       }
 
+      if (!updated.successful) {
+        PaymentNotificationPermission.askAfterReceiptUpload();
+      }
+
       Get.snackbar(
         'Updated',
         'Screenshot replaced. We will review it within 30 minutes.',
@@ -617,6 +633,66 @@ class PaymentController extends GetxController {
       return false;
     } finally {
       isReplacingReceipt = false;
+      update();
+    }
+  }
+
+  Future<bool> updateSenderName({
+    required int paymentId,
+    required String name,
+  }) async {
+    final error = name.trim().isEmpty
+        ? 'Enter the sender name.'
+        : senderNameError(name);
+    if (error != null) {
+      Get.snackbar(
+        'Error',
+        error,
+        backgroundColor: Colors.red,
+        colorText: Colors.white,
+      );
+      return false;
+    }
+
+    isSavingSenderName = true;
+    update();
+
+    try {
+      final device = await _ensureDeviceRegistered();
+      final updated = await _paymentService.updateSenderName(
+        paymentId: paymentId,
+        senderName: name,
+        device: device.id,
+      );
+
+      final index = userPayments.indexWhere((item) => item.id == updated.id);
+      if (index >= 0) {
+        userPayments[index] = updated;
+      } else {
+        userPayments.insert(0, updated);
+      }
+
+      Get.snackbar(
+        'Saved',
+        updated.successful
+            ? 'Payment approved.'
+            : 'Sender name saved. It is approved when the bank message matches.',
+        backgroundColor: Colors.green,
+        colorText: Colors.white,
+        duration: const Duration(seconds: 4),
+      );
+      return true;
+    } catch (e) {
+      logger.e(e);
+      Get.snackbar(
+        'Error',
+        ApiErrorMessage.from(e, fallback: 'Failed to save sender name'),
+        backgroundColor: Colors.red,
+        colorText: Colors.white,
+      );
+      return false;
+    } finally {
+      isSavingSenderName = false;
       update();
     }
   }
@@ -780,6 +856,19 @@ class PaymentController extends GetxController {
       return false;
     }
 
+    final nameError = senderNameError(senderName);
+    if (nameError != null) {
+      Get.snackbar(
+        'Error',
+        nameError,
+        backgroundColor: Colors.red,
+        colorText: Colors.white,
+      );
+      isCreatingPayment = false;
+      update();
+      return false;
+    }
+
     final paymentAmount = checkoutPackageId == packageId && amountToPay != null
         ? amountToPay!
         : (checkoutIsTrial
@@ -800,21 +889,21 @@ class PaymentController extends GetxController {
         return false;
       }
       final receiptFile = selectedReceiptImage!;
-      await _uploadReceiptWithDeviceConflictRetry(
+      final payment = await _uploadReceiptWithDeviceConflictRetry(
         receiptFile: receiptFile,
         packageId: packageId,
         paymentAmount: paymentAmount,
         referralCode: referralCode,
         recipientPhone: purchaseForSelf ? null : recipientPhone,
         recipientDevice: purchaseForSelf ? null : selectedRecipientDeviceId,
-        transactionReference: transactionReference,
+        senderName: senderName,
         device: device,
         isTrial: checkoutIsTrial,
       );
 
       Get.snackbar(
         'Success',
-        submittedPaymentMessage,
+        submittedPaymentMessage(payment),
         backgroundColor: Colors.green,
         colorText: Colors.white,
         duration: const Duration(seconds: 4),
@@ -828,19 +917,22 @@ class PaymentController extends GetxController {
       amountToPay = null;
       _clearReferralPricing();
       referralTextController.clear();
-      transactionReference = '';
-      transactionReferenceController.clear();
+      senderName = '';
+      senderNameController.clear();
       _resetGiftSelection();
 
       loadUserPayments();
 
       Get.offAllNamed(VIEWS.home.path);
+      if (!payment.successful) {
+        PaymentNotificationPermission.askAfterReceiptUpload();
+      }
       return true;
     } catch (e) {
       logger.e(e);
       Get.snackbar(
         'Error',
-        e is ApiException ? e.message : 'Failed to create payment',
+        ApiErrorMessage.from(e, fallback: 'Failed to create payment'),
         backgroundColor: Colors.red,
         colorText: Colors.white,
       );

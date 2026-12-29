@@ -223,6 +223,10 @@ class _ParentRequestResumeListenerState extends State<ParentRequestResumeListene
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       maybePromptParentRequests(force: true);
+      // Picks up a payment approved while the app was in the background.
+      if (Get.isRegistered<NotificationsController>()) {
+        Get.find<NotificationsController>().loadNotifications(silent: true);
+      }
     }
   }
 

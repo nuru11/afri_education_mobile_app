@@ -1322,6 +1322,29 @@ class _PendingReceiptPage extends StatefulWidget {
 
 class _PendingReceiptPageState extends State<_PendingReceiptPage> {
   File? _replacement;
+  final TextEditingController _senderName = TextEditingController();
+  static const String _defaultMessage =
+      'Your payment has been submitted. We will check it and approve it within 30 minutes.';
+  String? _pendingMessage;
+
+  @override
+  void initState() {
+    super.initState();
+    _senderName.text = _payment?.senderName ?? '';
+    _loadPendingMessage();
+  }
+
+  Future<void> _loadPendingMessage() async {
+    final message = await PaymentService().getPaymentSubmittedMessage();
+    if (!mounted) return;
+    setState(() => _pendingMessage = message ?? _defaultMessage);
+  }
+
+  @override
+  void dispose() {
+    _senderName.dispose();
+    super.dispose();
+  }
 
   Payment? get _payment {
     for (final payment in widget.controller.userPayments) {
@@ -1350,6 +1373,12 @@ class _PendingReceiptPageState extends State<_PendingReceiptPage> {
           final receiptUrl = payment?.receipt.trim() ?? '';
           final replacementsLeft = payment?.receiptReplacementsLeft;
           final limitReached = replacementsLeft != null && replacementsLeft <= 0;
+          final approved = payment?.successful ?? false;
+          final hasSenderName = (payment?.senderName ?? '').isNotEmpty;
+          final nameEditsLeft = payment?.senderNameEditsLeft;
+          final nameLocked =
+              approved ||
+              (hasSenderName && nameEditsLeft != null && nameEditsLeft <= 0);
           return ListView(
             padding: const EdgeInsets.all(20),
             children: [
@@ -1370,7 +1399,10 @@ class _PendingReceiptPageState extends State<_PendingReceiptPage> {
                     const SizedBox(width: 12),
                     Expanded(
                       child: Text(
-                        'Your payment has been submitted. We will check it and approve it within 30 minutes.',
+                        approved
+                            ? 'Your payment has been approved.'
+                            : _pendingMessage ??
+                                  'Your payment has been submitted.',
                         style: TextStyle(
                           color: Colors.orange.shade900,
                           fontSize: 15,
@@ -1391,6 +1423,41 @@ class _PendingReceiptPageState extends State<_PendingReceiptPage> {
                 ),
               ),
               const SizedBox(height: 16),
+              TextFormField(
+                controller: _senderName,
+                enabled: !nameLocked && !controller.isSavingSenderName,
+                maxLength: 100,
+                textCapitalization: TextCapitalization.words,
+                decoration: InputDecoration(
+                  labelText: 'Sender name',
+                  helperText: approved
+                      ? null
+                      : nameLocked
+                      ? 'You have used all your name changes. Please wait for the review.'
+                      : hasSenderName && nameEditsLeft != null
+                      ? 'Changes left: $nameEditsLeft'
+                      : 'The name on the bank account you paid from.',
+                  helperMaxLines: 2,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              SizedBox(
+                height: 48,
+                child: ElevatedButton(
+                  onPressed: nameLocked || controller.isSavingSenderName
+                      ? null
+                      : _saveSenderName,
+                  child: Text(
+                    controller.isSavingSenderName
+                        ? 'Saving...'
+                        : 'Save sender name',
+                  ),
+                ),
+              ),
+              const SizedBox(height: 20),
               ClipRRect(
                 borderRadius: BorderRadius.circular(16),
                 child: Container(
@@ -1423,14 +1490,15 @@ class _PendingReceiptPageState extends State<_PendingReceiptPage> {
                     ? 'You have used all your screenshot replacements. Please wait for the review.'
                     : replacementsLeft == null
                     ? 'Uploaded screenshot. Replace it if you sent the wrong one.'
-                    : 'Uploaded screenshot. Replace it if you sent the wrong one. Replacements left: $replacementsLeft.',
+                    : 'Replace it if you sent the wrong one.',
                 style: TextStyle(color: Colors.grey.shade600),
               ),
               const SizedBox(height: 24),
               SizedBox(
                 height: 48,
                 child: OutlinedButton.icon(
-                  onPressed: controller.isReplacingReceipt || limitReached
+                  onPressed:
+                      controller.isReplacingReceipt || limitReached || approved
                       ? null
                       : _replaceScreenshot,
                   icon: controller.isReplacingReceipt
@@ -1451,6 +1519,16 @@ class _PendingReceiptPageState extends State<_PendingReceiptPage> {
           );
         },
       ),
+    );
+  }
+
+  Future<void> _saveSenderName() async {
+    final name = _senderName.text.trim();
+    // An unchanged name is not sent.
+    if (name.isNotEmpty && name == _payment?.senderName) return;
+    await widget.controller.updateSenderName(
+      paymentId: widget.paymentId,
+      name: name,
     );
   }
 
@@ -1832,28 +1910,29 @@ class _ReceiptUploadPageState extends State<_ReceiptUploadPage> {
 
               const SizedBox(height: 24),
 
-              // const Text(
-              //   'Transaction reference (optional)',
-              //   style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
-              // ),
-              // const SizedBox(height: 8),
-              // Text(
-              //   'Enter the reference from your receipt if you have it. We can confirm that from the bank message. Leave it empty and an admin will review the receipt.',
-              //   style: TextStyle(color: Colors.grey.shade600),
-              // ),
+              const Text(
+                'Sender name',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'The name on the bank account you paid from, in English letters. We approve automatically when it matches the bank message.',
+                style: TextStyle(color: Colors.grey.shade600),
+              ),
               const SizedBox(height: 12),
               TextFormField(
-                controller: controller.transactionReferenceController,
+                controller: controller.senderNameController,
                 decoration: InputDecoration(
-                  hintText: 'FT1234567890',
+                  hintText: 'Abebe Kebede',
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
                   filled: true,
                   fillColor: Colors.grey.shade50,
                 ),
-                textCapitalization: TextCapitalization.characters,
-                onChanged: controller.setTransactionReference,
+                textCapitalization: TextCapitalization.words,
+                maxLength: 100,
+                onChanged: controller.setSenderName,
               ),
 
               const SizedBox(height: 24),

@@ -120,6 +120,25 @@ class PaymentService extends GetxController {
     }
   }
 
+  /// The message checked in the admin. Null when none is checked or the
+  /// request fails.
+  Future<String?> getPaymentSubmittedMessage() async {
+    try {
+      final response = await apiClient.get(
+        '/app/payment-message/',
+        authenticated: false,
+      );
+      final data = response.data;
+      if (response.statusCode == 200 && data is Map) {
+        final message = data['message']?.toString().trim() ?? '';
+        if (message.isNotEmpty) return message;
+      }
+    } catch (e) {
+      logger.w('Error getting payment message: $e');
+    }
+    return null;
+  }
+
   // Create a payment
   Future<Payment> createPayment(PaymentCreateRequest paymentRequest) async {
     try {
@@ -233,7 +252,7 @@ class PaymentService extends GetxController {
     String? referralCode,
     String? recipientPhone,
     int? recipientDevice,
-    String? transactionReference,
+    String? senderName,
     bool isTrial = false,
   }) async {
     final deviceId = device.trim();
@@ -261,8 +280,8 @@ class PaymentService extends GetxController {
     if (recipientDevice != null) {
       additionalData['recipient_device'] = recipientDevice;
     }
-    if (transactionReference != null && transactionReference.trim().isNotEmpty) {
-      additionalData['transaction_reference'] = transactionReference.trim();
+    if (senderName != null && senderName.trim().isNotEmpty) {
+      additionalData['sender_name'] = senderName.trim();
     }
     
     final response = await apiClient.postMultipart(
@@ -312,6 +331,35 @@ class PaymentService extends GetxController {
 
     throw ApiException(
       ApiErrorMessage.fromData(response.data) ?? 'Failed to replace receipt',
+    );
+  }
+
+  Future<Payment> updateSenderName({
+    required int paymentId,
+    required String senderName,
+    required String device,
+  }) async {
+    final deviceId = device.trim();
+    if (deviceId.isEmpty) {
+      throw ApiException(
+        'Device ID is missing. Please restart the app and try again.',
+      );
+    }
+
+    final response = await apiClient.patch(
+      '/app/payments/$paymentId/',
+      data: {'sender_name': senderName.trim()},
+      queryParameters: {'device': deviceId},
+      authenticated: true,
+    );
+
+    if (response.statusCode == 200) {
+      return Payment.fromJson(Map<String, dynamic>.from(response.data as Map));
+    }
+    logger.e(response.data);
+
+    throw ApiException(
+      ApiErrorMessage.fromData(response.data) ?? 'Failed to save sender name',
     );
   }
 

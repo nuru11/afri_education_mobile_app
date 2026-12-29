@@ -182,6 +182,8 @@ class NotificationsPage extends StatelessWidget {
                     }
                     openParentLinkRequests(context);
                   }
+                : notification.type == 'payment' && !notification.isRead
+                ? () => controller.markAsRead(notification.id)
                 : null,
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -288,6 +290,8 @@ class NotificationsPage extends StatelessWidget {
         return Colors.purple[600]!;
       case 'parent_link':
         return const Color(0xFF6366F1);
+      case 'payment':
+        return Colors.green[600]!;
       default:
         return Colors.grey[600]!;
     }
@@ -305,6 +309,8 @@ class NotificationsPage extends StatelessWidget {
         return Icons.system_update;
       case 'parent_link':
         return Icons.family_restroom;
+      case 'payment':
+        return Icons.verified;
       default:
         return Icons.notifications;
     }

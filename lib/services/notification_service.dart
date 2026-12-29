@@ -32,6 +32,8 @@ class LocalNotificationService extends GetxService {
   static const String challengeChannelKey = 'challenge_channel';
   static const String parentChannelKey = 'parent_link_channel';
   static const int _parentNotificationIdBase = 700000;
+  static const String paymentChannelKey = 'payment_channel';
+  static const int _paymentNotificationIdBase = 600000;
 
   static const int _planIdBase = 200000;
   static const int _pomodoroAlarmIdBase = 900010;
@@ -116,6 +118,17 @@ class LocalNotificationService extends GetxService {
           channelName: 'Parent requests',
           channelDescription: 'Asks you to accept or decline a parent link',
           defaultColor: const Color(0xFF6366F1),
+          importance: NotificationImportance.High,
+          channelShowBadge: true,
+          playSound: true,
+          enableVibration: true,
+          defaultRingtoneType: DefaultRingtoneType.Notification,
+        ),
+        NotificationChannel(
+          channelKey: paymentChannelKey,
+          channelName: 'Payments',
+          channelDescription: 'Tells you when a payment is approved',
+          defaultColor: const Color(0xFF16A34A),
           importance: NotificationImportance.High,
           channelShowBadge: true,
           playSound: true,
@@ -590,6 +603,31 @@ class LocalNotificationService extends GetxService {
         wakeUpScreen: true,
       ),
     );
+  }
+
+  Future<void> showPaymentApproved({
+    required int notificationId,
+    required String title,
+    required String body,
+  }) async {
+    try {
+      if (!await AwesomeNotifications().isNotificationAllowed()) return;
+      await AwesomeNotifications().createNotification(
+        content: NotificationContent(
+          // Server ids grow without bound; stay inside this id block.
+          id: _paymentNotificationIdBase + notificationId % 100000,
+          channelKey: paymentChannelKey,
+          title: title,
+          body: body,
+          notificationLayout: NotificationLayout.Default,
+          category: NotificationCategory.Status,
+          wakeUpScreen: true,
+          payload: {'type': 'payment'},
+        ),
+      );
+    } catch (e) {
+      logger.e('Error showing payment notification: $e');
+    }
   }
 
   Future<void> cancelChallengeReminder(int challengeId) async {

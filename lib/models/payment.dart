@@ -35,6 +35,14 @@ class Payment {
   @JsonKey(name: 'receipt_replacements_left')
   final int? receiptReplacementsLeft;
 
+  /// Name on the bank account that sent the money.
+  @JsonKey(name: 'sender_name')
+  final String? senderName;
+
+  /// Null when the server does not send a limit.
+  @JsonKey(name: 'sender_name_edits_left')
+  final int? senderNameEditsLeft;
+
   @JsonKey(name: 'created_at')
   final DateTime createdAt;
 
@@ -47,6 +55,8 @@ class Payment {
     this.paymentMethod,
     this.referralCode,
     this.receiptReplacementsLeft,
+    this.senderName,
+    this.senderNameEditsLeft,
     required this.createdAt,
   });
 

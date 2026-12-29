@@ -3,6 +3,7 @@ import 'package:hive_flutter/hive_flutter.dart';
 
 class NotificationStorage {
   static const String key = 'notifications';
+  static const String announcedKey = 'announced_ids';
 
   static Box<List<dynamic>>? _box;
 
@@ -28,5 +29,16 @@ class NotificationStorage {
 
   Future<void> setNotifications(List<Notification> notifications) async {
     _box?.put(key, notifications);
+  }
+
+  /// Notifications already shown as an alert on this phone.
+  Future<Set<int>> getAnnouncedIds() async {
+    final ids = _box?.get(announcedKey) ?? [];
+    return ids.cast<int>().toSet();
+  }
+
+  Future<void> addAnnouncedIds(Iterable<int> ids) async {
+    final announced = await getAnnouncedIds()..addAll(ids);
+    await _box?.put(announcedKey, announced.toList());
   }
 }
