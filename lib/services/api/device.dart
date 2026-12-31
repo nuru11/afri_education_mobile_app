@@ -17,7 +17,7 @@ class DeviceService {
     return message.contains('registered to another user');
   }
 
-  Future<void> _postRegister(String phoneNumber) async {
+  Future<void> _postRegister(String phoneNumber, {String? fcmToken}) async {
     final device = await UserDevice.getDeviceInfo(phoneNumber);
     final response = await apiClient.post(
       '/auth/device/',
@@ -28,6 +28,8 @@ class DeviceService {
         'model': _safeField(device.model),
         'manufacturer': _safeField(device.manufacturer),
         'brand': _safeField(device.brand),
+        // Omitted when null, so a plain register keeps the stored token.
+        'fcm_token': ?fcmToken,
       },
       authenticated: true,
     );
@@ -42,15 +44,15 @@ class DeviceService {
   }
 
   /// Registers the current device. On ownership conflict, remints once and retries.
-  Future<void> registerDevice(String phoneNumber) async {
+  Future<void> registerDevice(String phoneNumber, {String? fcmToken}) async {
     try {
-      await _postRegister(phoneNumber);
+      await _postRegister(phoneNumber, fcmToken: fcmToken);
     } catch (e) {
       if (!isOwnedByAnotherUser(e)) rethrow;
 
       logger.w('Device id owned by another user; reminting and retrying once');
       await UserDevice.remintDeviceId(phoneNumber);
-      await _postRegister(phoneNumber);
+      await _postRegister(phoneNumber, fcmToken: fcmToken);
     }
   }
 }

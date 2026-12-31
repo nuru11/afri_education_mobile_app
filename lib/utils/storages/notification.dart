@@ -8,37 +8,53 @@ class NotificationStorage {
   static Box<List<dynamic>>? _box;
 
   static Future<void> init() async {
-    Hive.registerAdapter<Notification>(NotificationTypeAdapter());
-    if (!Hive.isBoxOpen(key)) {
-      _box = await Hive.openBox<List<dynamic>>(key);
-    } else {
-      _box = Hive.box<List<dynamic>>(key);
+    await _openBox();
+  }
+
+  /// Opens the box on first use, so nothing is lost if [init] was skipped.
+  static Future<Box<List<dynamic>>> _openBox() async {
+    final box = _box;
+    if (box != null && box.isOpen) return box;
+    final adapter = NotificationTypeAdapter();
+    if (!Hive.isAdapterRegistered(adapter.typeId)) {
+      Hive.registerAdapter<Notification>(adapter);
     }
+    _box = Hive.isBoxOpen(key)
+        ? Hive.box<List<dynamic>>(key)
+        : await Hive.openBox<List<dynamic>>(key);
+    return _box!;
   }
 
   Future<List<Notification>> getNotifications() async {
-    final notifications = _box?.get(key) ?? [];
+    final box = await _openBox();
+    final notifications = box.get(key) ?? [];
     return notifications.cast<Notification>();
   }
 
   Future<void> setAsRead(int id) async {
-    final notifications = _box?.get(key) ?? [];
-    notifications.firstWhere((element) => element.id == id).isRead = true;
-    _box?.put(key, notifications);
+    final box = await _openBox();
+    final notifications = box.get(key) ?? [];
+    final index = notifications.indexWhere((element) => element.id == id);
+    if (index == -1) return;
+    notifications[index].isRead = true;
+    await box.put(key, notifications);
   }
 
   Future<void> setNotifications(List<Notification> notifications) async {
-    _box?.put(key, notifications);
+    final box = await _openBox();
+    await box.put(key, notifications);
   }
 
   /// Notifications already shown as an alert on this phone.
   Future<Set<int>> getAnnouncedIds() async {
-    final ids = _box?.get(announcedKey) ?? [];
+    final box = await _openBox();
+    final ids = box.get(announcedKey) ?? [];
     return ids.cast<int>().toSet();
   }
 
   Future<void> addAnnouncedIds(Iterable<int> ids) async {
+    final box = await _openBox();
     final announced = await getAnnouncedIds()..addAll(ids);
-    await _box?.put(announcedKey, announced.toList());
+    await box.put(announcedKey, announced.toList());
   }
 }

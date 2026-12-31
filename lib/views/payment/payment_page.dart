@@ -1916,7 +1916,7 @@ class _ReceiptUploadPageState extends State<_ReceiptUploadPage> {
               ),
               const SizedBox(height: 8),
               Text(
-                'The name on the bank account you paid from, in English letters. We approve automatically when it matches the bank message.',
+                'The name on the bank account you paid from.',
                 style: TextStyle(color: Colors.grey.shade600),
               ),
               const SizedBox(height: 12),

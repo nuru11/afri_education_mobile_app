@@ -1,0 +1,86 @@
+{
+  "project_info": {
+    "project_number": "493677873751",
+    "project_id": "entrance-tricks",
+    "storage_bucket": "entrance-tricks.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:493677873751:android:e7510e57c7ae97687eb112",
+        "android_client_info": {
+          "package_name": "com.ethioexitexam.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBPE82TUUauIxLMOw5qEgKG_D1QGPPaGwE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:493677873751:android:d0da10c8d88389a57eb112",
+        "android_client_info": {
+          "package_name": "com.ministrytricks.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBPE82TUUauIxLMOw5qEgKG_D1QGPPaGwE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:493677873751:android:9f58e7568901503b7eb112",
+        "android_client_info": {
+          "package_name": "com.remedialtricks.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBPE82TUUauIxLMOw5qEgKG_D1QGPPaGwE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:493677873751:android:9176b141526d5b0a7eb112",
+        "android_client_info": {
+          "package_name": "com.vector_academy.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBPE82TUUauIxLMOw5qEgKG_D1QGPPaGwE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

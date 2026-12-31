@@ -6,6 +6,7 @@ import 'package:vector_academy/controllers/misc/payment_controller.dart';
 import 'package:vector_academy/models/models.dart';
 import 'package:vector_academy/utils/storages/notification.dart';
 import 'package:vector_academy/services/services.dart';
+import 'package:vector_academy/services/push_service.dart';
 import 'package:vector_academy/utils/utils.dart';
 
 class NotificationsController extends GetxController {
@@ -26,6 +27,9 @@ class NotificationsController extends GetxController {
   int get unreadCount => _unreadCount;
 
   Timer? _refreshTimer;
+
+  /// Guards against two overlapping refreshes alerting the same approval.
+  static final Set<int> _announcedThisRun = <int>{};
 
   @override
   void onInit() {
@@ -89,11 +93,13 @@ class NotificationsController extends GetxController {
               n.type == 'payment' &&
               !n.isRead &&
               !announced.contains(n.id) &&
+              !_announcedThisRun.contains(n.id) &&
               n.createdAt.isAfter(cutoff),
         )
         .toList();
     if (approvals.isEmpty) return;
 
+    _announcedThisRun.addAll(approvals.map((n) => n.id));
     await _notificationStorage.addAnnouncedIds(approvals.map((n) => n.id));
 
     final latest = approvals.first;
@@ -102,7 +108,9 @@ class NotificationsController extends GetxController {
       latest.message,
       duration: const Duration(seconds: 6),
     );
-    if (Get.isRegistered<LocalNotificationService>()) {
+    // With push on, the server already put it in the notification tray.
+    if (!PushService.deliversInBackground &&
+        Get.isRegistered<LocalNotificationService>()) {
       final local = Get.find<LocalNotificationService>();
       for (final approval in approvals) {
         await local.showPaymentApproved(

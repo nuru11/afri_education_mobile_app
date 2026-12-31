@@ -159,7 +159,7 @@ class PaymentController extends GetxController {
     if (senderName.trim().isEmpty) {
       return 'Payment submitted successfully! It will be reviewed by admin!';
     }
-    return 'Payment submitted. It is approved when the bank message matches.';
+    return 'Payment submitted.';
   }
 
   Package? _packageById(int packageId) {
@@ -676,7 +676,7 @@ class PaymentController extends GetxController {
         'Saved',
         updated.successful
             ? 'Payment approved.'
-            : 'Sender name saved. It is approved when the bank message matches.',
+            : 'Sender name saved.',
         backgroundColor: Colors.green,
         colorText: Colors.white,
         duration: const Duration(seconds: 4),
